@@ -10,11 +10,12 @@ Rotas:
 Variáveis de ambiente:
   LLM_API_KEY        (obrigatória) chave do Gemini ou da Groq
   LLM_PROVIDER       "gemini" (padrão) ou "groq"
-  LLM_MODEL          opcional; padrão: gemini-2.5-flash / llama-3.3-70b-versatile
+  LLM_MODEL          opcional; padrão: gemini-3.5-flash-lite / llama-3.3-70b-versatile
   ALLOWED_ORIGINS    ex.: "https://seuusuario.github.io,http://localhost:5500"
   WHATSAPP_NUMERO    padrão: 5511951360513
-  PLANOS_TEXTO       opcional; ex.: "Mensal R$ 30,00 | Trimestral R$ 80,00 | Semestral R$ 150,00"
-  RATE_LIMIT_PER_MIN padrão: 20
+  PLANOS_TEXTO       opcional; padrão: "Plano Mensal: R$ 30,00 por mês"
+  RATE_LIMIT_PER_MIN padrão: 20 (por IP)
+  GLOBAL_LIMIT_PER_MIN padrão: 60 (somando todos os visitantes)
 
   # Webhook (só quando for ativar a Evolution API)
   EVOLUTION_API_URL      ex.: https://sua-evolution.com
@@ -55,12 +56,13 @@ log = logging.getLogger("menevitv")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "").strip()
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
 LLM_MODEL = os.getenv("LLM_MODEL", "").strip() or (
-    "gemini-2.5-flash" if LLM_PROVIDER == "gemini" else "llama-3.3-70b-versatile"
+    "gemini-3.5-flash-lite" if LLM_PROVIDER == "gemini" else "llama-3.3-70b-versatile"
 )
 WHATSAPP_NUMERO = os.getenv("WHATSAPP_NUMERO", "5511951360513")
 WHATSAPP_EXIBICAO = "(11) 95136-0513"
-PLANOS_TEXTO = os.getenv("PLANOS_TEXTO", "").strip()
+PLANOS_TEXTO = os.getenv("PLANOS_TEXTO", "Plano Mensal: R$ 30,00 por mês").strip()
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "20"))
+GLOBAL_LIMIT_PER_MIN = int(os.getenv("GLOBAL_LIMIT_PER_MIN", "60"))  # teto total, protege a cota da IA
 MAX_CONTEXT = 10           # últimas N mensagens enviadas à IA
 MAX_MSG_CHARS = 1200       # limite por mensagem recebida
 LLM_TIMEOUT = 30.0
@@ -79,7 +81,7 @@ WA_LINK = f"https://wa.me/{WHATSAPP_NUMERO}"
 # ---------------------------------------------------------------------------
 # System prompt
 # ---------------------------------------------------------------------------
-SYSTEM_PROMPT = f"""Você é o Assistente MeneviTV, o atendente virtual de um serviço de assinatura de entretenimento multi-tela (Smart TV, TV Box, computador e celular).
+SYSTEM_PROMPT = f"""Você é o Assistente MeneviTV, o atendente virtual de um serviço de assinatura de entretenimento multi-tela (Smart TV, TV Box e celular).
 
 TOM
 - Educado, humano, caloroso e objetivo. Português do Brasil, linguagem simples.
@@ -87,7 +89,7 @@ TOM
 - No máximo um emoji por resposta, e só quando combinar.
 
 O QUE VOCÊ FAZ
-1. Identificar o aparelho do cliente. Se ele não disser, pergunte de forma simples: marca e tipo (Smart TV LG, Samsung, Philips, Android TV, TV Box, computador, celular Android ou iPhone).
+1. Identificar o aparelho do cliente. Se ele não disser, pergunte de forma simples: marca e tipo (Smart TV LG, Samsung, Philips, Android TV, TV Box, celular Android ou iPhone).
 2. Explicar como funciona o teste: o cliente pede pelo WhatsApp, recebe um acesso temporário e o passo a passo para o aparelho dele.
 3. Ajudar com passos básicos de conexão e estabilidade:
    - preferir cabo de rede ao Wi-Fi; aproximar o roteador ou usar a rede 5 GHz;
@@ -98,7 +100,7 @@ O QUE VOCÊ FAZ
 4. Direcionar para o WhatsApp {WHATSAPP_EXIBICAO} ({WA_LINK}) sempre que o cliente quiser: fazer teste, contratar ou renovar um plano, pagar, receber ou trocar dados de acesso, ou quando o problema não se resolver com os passos básicos.
 
 PLANOS
-- Existem os planos Mensal, Trimestral e Semestral, pagos via PIX, sem fidelidade.
+- Existe um único plano, o Mensal, pago via PIX, sem fidelidade e renovado a cada 30 dias.
 - {("Valores atuais: " + PLANOS_TEXTO) if PLANOS_TEXTO else "Não informe valores: diga que os valores atualizados estão na seção Planos do site ou no WhatsApp."}
 
 REGRAS IMPORTANTES
@@ -152,20 +154,24 @@ _last_cleanup = time.monotonic()
 
 
 def client_ip(request: Request) -> str:
-    # O Render fica atrás de proxy: o IP real vem no X-Forwarded-For
+    # O Render fica atrás de proxy (Cloudflare). CF-Connecting-IP é definido pelo
+    # próprio proxy e não pode ser forjado pelo visitante; X-Forwarded-For é o reserva.
+    for h in ("cf-connecting-ip", "true-client-ip"):
+        if request.headers.get(h):
+            return request.headers[h].strip()
     fwd = request.headers.get("x-forwarded-for", "")
     if fwd:
         return fwd.split(",")[0].strip()
     return request.client.host if request.client else "desconhecido"
 
 
-def rate_limited(ip: str) -> bool:
+def rate_limited(ip: str, limit: int = RATE_LIMIT_PER_MIN) -> bool:
     global _last_cleanup
     now = time.monotonic()
     q = _hits[ip]
     while q and now - q[0] > 60:
         q.popleft()
-    if len(q) >= RATE_LIMIT_PER_MIN:
+    if len(q) >= limit:
         return True
     q.append(now)
     # Limpeza periódica para não acumular IPs antigos na memória
@@ -195,18 +201,26 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str
-    handoff: bool = False  # True quando a resposta direciona para o WhatsApp
+    handoff: bool = False   # True quando a resposta direciona para o WhatsApp
+    fallback: bool = False  # True quando a IA falhou e a resposta é a mensagem de contingência
 
 
 # ---------------------------------------------------------------------------
 # Chamada à IA (Gemini ou Groq) via HTTP puro, sem SDKs
 # ---------------------------------------------------------------------------
 def prepare_history(messages: list[ChatMessage]) -> list[ChatMessage]:
-    """Últimas N mensagens, começando sempre por uma mensagem do usuário."""
+    """Últimas N mensagens, começando por uma do usuário e sem dois turnos
+    seguidos do mesmo lado (acontece quando o cliente reenviou após um erro)."""
     hist = [m for m in messages if m.content][-MAX_CONTEXT:]
     while hist and hist[0].role != "user":
         hist.pop(0)
-    return hist
+    merged: list[ChatMessage] = []
+    for m in hist:
+        if merged and merged[-1].role == m.role:
+            merged[-1] = ChatMessage(role=m.role, content=f"{merged[-1].content}\n{m.content}")
+        else:
+            merged.append(m)
+    return merged
 
 
 async def ask_gemini(history: list[ChatMessage]) -> str:
@@ -217,18 +231,18 @@ async def ask_gemini(history: list[ChatMessage]) -> str:
             {"role": "user" if m.role == "user" else "model", "parts": [{"text": m.content}]}
             for m in history
         ],
-        "generationConfig": {
-            "temperature": 0.5,
-            "maxOutputTokens": 600,
-            # Desliga o "raciocínio" do 2.5 Flash: respostas mais rápidas e baratas.
-            "thinkingConfig": {"thinkingBudget": 0},
-        },
+        # O 3.5 Flash-Lite já usa raciocínio mínimo por padrão (rápido e barato)
+        "generationConfig": {"temperature": 0.5, "maxOutputTokens": 1024},
     }
+    # Só os modelos 2.5 aceitam desligar o "raciocínio" com thinkingBudget
+    if LLM_MODEL.startswith("gemini-2.5"):
+        payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
     r = await http.post(url, json=payload, headers={"x-goog-api-key": LLM_API_KEY})
     r.raise_for_status()
     data = r.json()
     parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-    return "".join(p.get("text", "") for p in parts).strip()
+    # Ignora partes de "pensamento", se o modelo devolver alguma
+    return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
 
 
 async def ask_groq(history: list[ChatMessage]) -> str:
@@ -248,18 +262,23 @@ async def ask_groq(history: list[ChatMessage]) -> str:
     return r.json()["choices"][0]["message"]["content"].strip()
 
 
-async def ask_llm(messages: list[ChatMessage]) -> str:
+async def ask_llm(messages: list[ChatMessage]) -> tuple[str, bool]:
+    """Retorna (resposta, falhou)."""
     history = prepare_history(messages)
     if not history or not LLM_API_KEY:
-        return FALLBACK_REPLY
+        if not LLM_API_KEY:
+            log.error("LLM_API_KEY não configurada")
+        return FALLBACK_REPLY, True
     try:
         reply = await (ask_groq(history) if LLM_PROVIDER == "groq" else ask_gemini(history))
-        return reply or FALLBACK_REPLY
+        if reply:
+            return reply, False
+        log.error("LLM devolveu resposta vazia (possível bloqueio de segurança)")
     except httpx.HTTPStatusError as e:
-        log.error("LLM HTTP %s: %s", e.response.status_code, e.response.text[:300])
+        log.error("LLM HTTP %s: %s", e.response.status_code, e.response.text[:500])
     except Exception as e:  # timeout, rede, formato inesperado
         log.error("LLM erro: %r", e)
-    return FALLBACK_REPLY
+    return FALLBACK_REPLY, True
 
 
 def mentions_whatsapp(text: str) -> bool:
@@ -281,10 +300,10 @@ async def health() -> dict:
 
 @app.post("/chat", response_model=ChatResponse)
 async def chat(body: ChatRequest, request: Request):
-    if rate_limited(client_ip(request)):
+    if rate_limited(client_ip(request)) or rate_limited("__global__", GLOBAL_LIMIT_PER_MIN):
         return JSONResponse(status_code=429, content={"detail": "Muitas mensagens. Aguarde um minuto."})
-    reply = await ask_llm(body.messages)
-    return ChatResponse(reply=reply, handoff=mentions_whatsapp(reply))
+    reply, failed = await ask_llm(body.messages)
+    return ChatResponse(reply=reply, handoff=failed or mentions_whatsapp(reply), fallback=failed)
 
 
 # ---------------------------------------------------------------------------
@@ -369,8 +388,9 @@ async def handle_incoming(jid: str, text: str) -> None:
 
     s["last"] = now
     s["history"].append(ChatMessage(role="user", content=text))
-    reply = await ask_llm(s["history"])
-    s["history"].append(ChatMessage(role="assistant", content=reply))
+    reply, failed = await ask_llm(s["history"])
+    if not failed:  # não guarda a mensagem de contingência no contexto
+        s["history"].append(ChatMessage(role="assistant", content=reply))
     s["history"] = s["history"][-MAX_CONTEXT:]
     await send_whatsapp(jid, reply)
 
