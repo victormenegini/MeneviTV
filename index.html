@@ -722,7 +722,7 @@
               <div class="posters" data-posters="4"></div>
             </div>
           </div>
-          <div class="float-chip c2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>TV e celular, mesma conta</div>
+
         </div>
         </div>
       </div>
@@ -1066,19 +1066,32 @@
     const stars = (r, n, w, h, maxY, op = 0.8) => Array.from({ length: n }, () => `<circle cx="${(r() * w).toFixed(1)}" cy="${(r() * maxY).toFixed(1)}" r="${(r() * 1.4 + 0.3).toFixed(2)}" fill="#fff" opacity="${(r() * op + 0.15).toFixed(2)}"/>`).join("");
     const svg = (vb, body) => `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
-    // ---------- Cenas grandes (800 x 400) ----------
+    // ---------- Cenas grandes (800 x 400) com personagens originais ----------
     const SCENES = {
       mountains() {
         const k = ++uid;
         return svg("0 0 800 400", `
           <defs><linearGradient id="m${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B1036"/><stop offset=".45" stop-color="#7A2F5A"/><stop offset=".78" stop-color="#F08A4B"/><stop offset="1" stop-color="#FFD18A"/></linearGradient>
-          <radialGradient id="g${k}"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".5" stop-color="#FFB86B" stop-opacity=".6"/><stop offset="1" stop-color="#FFB86B" stop-opacity="0"/></radialGradient></defs>
+          <radialGradient id="g${k}"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".5" stop-color="#FFB86B" stop-opacity=".6"/><stop offset="1" stop-color="#FFB86B" stop-opacity="0"/></radialGradient>
+          <linearGradient id="sc${k}" x1="0" x2="1"><stop offset="0" stop-color="#FF7A45"/><stop offset="1" stop-color="#FF7A45" stop-opacity="0"/></linearGradient></defs>
           <rect width="800" height="400" fill="url(#m${k})"/>${stars(rnd(7), 40, 800, 400, 120, 0.6)}
-          <circle cx="560" cy="245" r="150" fill="url(#g${k})"/><circle cx="560" cy="245" r="44" fill="#FFE6A8"/>
-          <path d="M300 110q7-7 14 0q7-7 14 0M350 90q5-5 10 0q5-5 10 0M270 135q5-5 10 0q5-5 10 0" stroke="#3A1838" stroke-width="2.5" fill="none"/>
+          <circle cx="470" cy="230" r="150" fill="url(#g${k})"/><circle cx="470" cy="230" r="44" fill="#FFE6A8"/>
+          <path d="M260 110q7-7 14 0q7-7 14 0M310 90q5-5 10 0q5-5 10 0" stroke="#3A1838" stroke-width="2.5" fill="none"/>
           <path d="M0 290L110 205L210 255L335 160L465 245L560 195L690 255L800 185V400H0Z" fill="#5A2650" opacity=".85"/>
           <path d="M0 335L95 285L205 318L320 255L440 325L550 275L670 330L800 288V400H0Z" fill="#2E1633"/>
-          <path d="M0 372L160 330L300 366L460 318L610 360L800 326V400H0Z" fill="#120A17"/>`);
+          <!-- penhasco + exploradora -->
+          <path d="M540 400L575 318L640 300L720 296L800 306V400Z" fill="#120A17"/>
+          <g transform="translate(672 186)">
+            <path d="M14 30 C40 26 70 18 104 26 C80 30 56 40 20 42Z" fill="url(#sc${k})" opacity=".9"/>
+            <path d="M-6 44 h22 v40 h-22z" fill="#120A17" transform="rotate(-6)"/>
+            <path d="M-2 38 C-14 40 -18 60 -16 76 L22 78 C24 60 20 42 10 38Z" fill="#1A0F20"/>
+            <path d="M-8 78 L-12 112 L-2 112 L4 82 L10 112 L20 112 L18 78Z" fill="#120A17"/>
+            <circle cx="4" cy="24" r="12" fill="#120A17"/>
+            <path d="M-6 18 C-16 22 -22 34 -18 44 C-14 36 -10 30 -4 28Z" fill="#120A17"/>
+            <path d="M14 46 L36 22" stroke="#120A17" stroke-width="6" stroke-linecap="round"/>
+            <path d="M16 24 a12 12 0 0 1 -2 12" stroke="#FFC46B" stroke-width="2" fill="none" opacity=".9"/>
+            <path d="M20 42 C24 56 22 70 20 78" stroke="#FFC46B" stroke-width="1.6" fill="none" opacity=".7"/>
+          </g>`);
       },
       city() {
         const k = ++uid, r = rnd(42);
@@ -1087,78 +1100,171 @@
           const w = 34 + r() * 46, h = 90 + r() * 190, y = 330 - h;
           b += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${r() > 0.5 ? "#140A2A" : "#1B0F36"}"/>`;
           for (let wy = y + 10; wy < 320; wy += 14) for (let wx = x + 6; wx < x + w - 8; wx += 10)
-            if (r() > 0.62) b += `<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="4" height="6" fill="${r() > 0.7 ? "#FF5FD2" : r() > 0.5 ? "#5FE1FF" : "#FFD27A"}" opacity="${(0.5 + r() * 0.5).toFixed(2)}"/>`;
+            if (r() > 0.62) b += `<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="4" height="6" fill="${r() > 0.7 ? "#FF5FD2" : r() > 0.5 ? "#5FE1FF" : "#FFD27A"}" opacity="${(0.4 + r() * 0.4).toFixed(2)}"/>`;
           x += w + 4;
         }
         return svg("0 0 800 400", `
           <defs><linearGradient id="c${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090418"/><stop offset=".6" stop-color="#2B0F4A"/><stop offset="1" stop-color="#6A1B6E"/></linearGradient>
-          <linearGradient id="n${k}" x1="0" x2="1"><stop offset="0" stop-color="#FF4FD8"/><stop offset="1" stop-color="#3FE0FF"/></linearGradient></defs>
+          <linearGradient id="n${k}" x1="0" x2="1"><stop offset="0" stop-color="#FF4FD8"/><stop offset="1" stop-color="#3FE0FF"/></linearGradient>
+          <filter id="gl${k}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+          <linearGradient id="sk${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7B3B6E"/><stop offset="1" stop-color="#2A1640"/></linearGradient></defs>
           <rect width="800" height="400" fill="url(#c${k})"/>${stars(rnd(3), 50, 800, 400, 150, 0.7)}
-          <circle cx="640" cy="85" r="30" fill="#F5E9FF" opacity=".9"/><circle cx="640" cy="85" r="60" fill="#F5E9FF" opacity=".08"/>
+          <circle cx="720" cy="80" r="26" fill="#F5E9FF" opacity=".9"/>
           ${b}<rect y="330" width="800" height="70" fill="#07030F"/><rect y="329" width="800" height="3" fill="url(#n${k})"/>
-          <rect y="332" width="800" height="40" fill="url(#n${k})" opacity=".12"/>`);
+          <!-- personagem: hacker de capuz com visor -->
+          <g transform="translate(600 0)">
+            <path d="M-150 400 C-140 322 -80 296 0 296 C80 296 140 322 150 400Z" fill="#0D0620"/>
+            <path d="M-150 400 C-140 322 -80 296 0 296" stroke="#FF4FD8" stroke-width="3" fill="none" opacity=".75"/>
+            <path d="M-26 300 L-20 270 L20 270 L26 300Z" fill="#1E1035"/>
+            <ellipse cx="0" cy="232" rx="36" ry="44" fill="url(#sk${k})"/>
+            <path d="M-62 268 C-70 196 -36 150 0 150 C40 150 72 194 64 268 C56 296 -54 296 -62 268Z M-40 250 C-44 214 -24 188 0 188 C26 188 44 214 40 250 C30 282 -30 282 -40 250Z" fill="#170B30" fill-rule="evenodd"/>
+            <path d="M-62 268 C-70 196 -36 150 0 150" stroke="#FF4FD8" stroke-width="3" fill="none" opacity=".85"/>
+            <path d="M64 268 C72 196 40 150 0 150" stroke="#3FE0FF" stroke-width="2" fill="none" opacity=".6"/>
+            <rect x="-34" y="216" width="68" height="17" rx="8.5" fill="#3FE0FF" filter="url(#gl${k})" opacity=".9"/>
+            <rect x="-34" y="216" width="68" height="17" rx="8.5" fill="#9FF3FF"/>
+            <path d="M-10 258 q10 5 20 0" stroke="#1A0B2A" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </g>`);
       },
       ocean() {
         const k = ++uid;
-        let refl = ""; for (let i = 0; i < 9; i++) refl += `<rect x="${400 - (60 - i * 5)}" y="${262 + i * 14}" width="${(60 - i * 5) * 2}" height="3" rx="1.5" fill="#CFE8FF" opacity="${(0.7 - i * 0.07).toFixed(2)}"/>`;
+        let refl = ""; for (let i = 0; i < 9; i++) refl += `<rect x="${330 - (50 - i * 4)}" y="${262 + i * 14}" width="${(50 - i * 4) * 2}" height="3" rx="1.5" fill="#CFE8FF" opacity="${(0.6 - i * 0.06).toFixed(2)}"/>`;
+        let lamp = ""; for (let i = 0; i < 5; i++) lamp += `<rect x="${628 - (14 - i * 2)}" y="${322 + i * 12}" width="${(14 - i * 2) * 2}" height="3" rx="1.5" fill="#FFB347" opacity="${(0.7 - i * 0.12).toFixed(2)}"/>`;
         return svg("0 0 800 400", `
           <defs><linearGradient id="o${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020817"/><stop offset=".55" stop-color="#0B2A4A"/><stop offset="1" stop-color="#1F5C78"/></linearGradient>
           <linearGradient id="s${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A3350"/><stop offset="1" stop-color="#010A14"/></linearGradient>
-          <radialGradient id="l${k}"><stop offset="0" stop-color="#E8F4FF" stop-opacity=".5"/><stop offset="1" stop-color="#E8F4FF" stop-opacity="0"/></radialGradient></defs>
+          <radialGradient id="l${k}"><stop offset="0" stop-color="#E8F4FF" stop-opacity=".5"/><stop offset="1" stop-color="#E8F4FF" stop-opacity="0"/></radialGradient>
+          <radialGradient id="lp${k}"><stop offset="0" stop-color="#FFC56B" stop-opacity=".85"/><stop offset=".4" stop-color="#FF9A3C" stop-opacity=".3"/><stop offset="1" stop-color="#FF9A3C" stop-opacity="0"/></radialGradient></defs>
           <rect width="800" height="255" fill="url(#o${k})"/>${stars(rnd(11), 80, 800, 400, 220)}
-          <circle cx="400" cy="120" r="110" fill="url(#l${k})"/><circle cx="400" cy="120" r="38" fill="#EAF5FF"/>
-          <path d="M0 255H800V400H0Z" fill="url(#s${k})"/>${refl}
-          <path d="M0 300q40-10 80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0" stroke="#3B7EA1" stroke-width="2" fill="none" opacity=".35"/>
+          <circle cx="330" cy="115" r="110" fill="url(#l${k})"/><circle cx="330" cy="115" r="36" fill="#EAF5FF"/>
+          <path d="M0 255H800V400H0Z" fill="url(#s${k})"/>${refl}${lamp}
           <path d="M0 345q50-12 100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0" stroke="#3B7EA1" stroke-width="2" fill="none" opacity=".25"/>
-          <path d="M120 255l40-24 30 24z M640 255l22-12 18 12z" fill="#06121F"/>`);
+          <!-- personagem: navegadora com lampião no barco -->
+          <circle cx="628" cy="262" r="90" fill="url(#lp${k})"/>
+          <path d="M520 304 L700 304 C694 322 676 330 660 330 L560 330 C544 330 528 322 520 304Z" fill="#071423"/>
+          <path d="M520 304 L700 304" stroke="#FFB347" stroke-width="2" opacity=".6"/>
+          <path d="M566 304 C562 280 568 258 584 252 L604 252 C616 258 620 280 616 304Z" fill="#0A1B2E"/>
+          <circle cx="594" cy="236" r="15" fill="#0A1B2E"/>
+          <path d="M580 230 C578 216 600 210 610 222 C614 230 612 244 606 252 C604 240 594 232 580 230Z" fill="#0A1B2E"/>
+          <path d="M608 236 a15 15 0 0 1 -6 13" stroke="#FFB347" stroke-width="2" fill="none"/>
+          <path d="M612 270 L628 252" stroke="#0A1B2E" stroke-width="6" stroke-linecap="round"/>
+          <path d="M628 236 v12" stroke="#2A2A2A" stroke-width="2"/>
+          <rect x="621" y="248" width="14" height="18" rx="3" fill="#FFD27A"/><rect x="621" y="248" width="14" height="18" rx="3" fill="none" stroke="#3A2A12" stroke-width="2"/>
+          <path d="M490 330 L500 318 L512 330" stroke="#0A1B2E" stroke-width="3" fill="none"/>`);
       }
     };
     const FEATURED = [
       { scene: "mountains", genre: "Aventura", title: "Horizonte Dourado", meta: "2026 · 2h 04min · 4K" },
-      { scene: "city", genre: "Ficção científica", title: "Cidade Neon", meta: "Série · 2 temporadas · 4K" },
+      { scene: "city", genre: "Ficção científica", title: "Código Neon", meta: "Série · 2 temporadas · 4K" },
       { scene: "ocean", genre: "Drama", title: "Maré Noturna", meta: "2025 · 1h 52min · Full HD" }
     ];
 
-    // ---------- Miniaturas (320 x 200) ----------
+    // ---------- Miniaturas (320 x 200) com personagens ----------
     const title = (t, k, badge) => `
-      <defs><linearGradient id="t${k}" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></linearGradient></defs>
+      <defs><linearGradient id="t${k}" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></linearGradient></defs>
       <rect width="320" height="200" fill="url(#t${k})"/>
-      <text x="16" y="178" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="25" font-weight="800" fill="#fff" letter-spacing="-0.5">${t}</text>
+      <text x="16" y="180" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="25" font-weight="800" fill="#fff" letter-spacing="-0.5">${t}</text>
       ${badge ? `<rect x="14" y="14" width="${badge.length * 8.5 + 16}" height="22" rx="5" fill="${badge === "NOVO" ? "#22C55E" : "#fff"}"/><text x="22" y="30" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="12" font-weight="800" fill="#050706">${badge}</text>` : ""}`;
     const THUMBS = [
+      // Astronauta mirim
       () => { const k = ++uid; return svg("0 0 320 200", `
         <defs><linearGradient id="a${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050816"/><stop offset="1" stop-color="#1E1150"/></linearGradient>
         <linearGradient id="p${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A5B"/><stop offset="1" stop-color="#7B2FC9"/></linearGradient></defs>
         <rect width="320" height="200" fill="url(#a${k})"/>${stars(rnd(5), 45, 320, 200, 200)}
-        <circle cx="200" cy="88" r="52" fill="url(#p${k})"/>
-        <ellipse cx="200" cy="88" rx="92" ry="17" fill="none" stroke="#FFD7A8" stroke-width="4" opacity=".75" transform="rotate(-14 200 88)"/>
-        <circle cx="70" cy="50" r="9" fill="#9AD8FF" opacity=".8"/>${title("Órbita", k, "4K")}`); },
-      () => { const k = ++uid; let trees = ""; const r = rnd(9);
-        [["#0F3B28", 120, 26], ["#0B2C1E", 150, 32], ["#071E14", 182, 40]].forEach(([c, base, s]) => { for (let x = -10; x < 330; x += s * 0.9) { const h = s * (1.6 + r()); trees += `<path d="M${x} ${base}L${x + s / 2} ${base - h}L${x + s} ${base}Z" fill="${c}"/>`; } trees += `<rect y="${base}" width="320" height="${200 - base}" fill="${c}"/>`; });
-        return svg("0 0 320 200", `
-        <defs><linearGradient id="f${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFF5D9"/><stop offset=".6" stop-color="#4FA77A"/><stop offset="1" stop-color="#1A5A3C"/></linearGradient></defs>
-        <rect width="320" height="200" fill="url(#f${k})"/><circle cx="240" cy="55" r="26" fill="#FFFBEA" opacity=".9"/>${trees}
-        <rect y="100" width="320" height="30" fill="#E8FFF0" opacity=".12"/>${title("Floresta Viva", k, "NOVO")}`); },
+        <circle cx="70" cy="70" r="34" fill="url(#p${k})"/><ellipse cx="70" cy="70" rx="58" ry="11" fill="none" stroke="#FFD7A8" stroke-width="3" opacity=".7" transform="rotate(-14 70 70)"/>
+        <g transform="translate(222 0) rotate(8 0 110)">
+          <rect x="-34" y="118" width="68" height="70" rx="26" fill="#E9EEF5"/><rect x="-14" y="132" width="28" height="18" rx="5" fill="#94A3B8"/><circle cx="-6" cy="141" r="3" fill="#22C55E"/><circle cx="6" cy="141" r="3" fill="#F43F5E"/>
+          <rect x="-56" y="124" width="26" height="16" rx="8" fill="#E9EEF5" transform="rotate(-35 -43 132)"/>
+          <rect x="30" y="124" width="26" height="16" rx="8" fill="#E9EEF5" transform="rotate(20 43 132)"/>
+          <circle cx="0" cy="82" r="44" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="3"/>
+          <circle cx="0" cy="84" r="33" fill="#0F172A"/>
+          <circle cx="0" cy="90" r="22" fill="#F2C29B"/>
+          <path d="M-22 84 C-22 64 22 64 22 84 C14 76 -10 74 -22 84Z" fill="#5B3A29"/>
+          <circle cx="-8" cy="90" r="3" fill="#1E293B"/><circle cx="8" cy="90" r="3" fill="#1E293B"/>
+          <circle cx="-13" cy="97" r="3.5" fill="#F9A8D4" opacity=".7"/><circle cx="13" cy="97" r="3.5" fill="#F9A8D4" opacity=".7"/>
+          <path d="M-6 100 q6 5 12 0" stroke="#7C2D12" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M-24 66 a33 33 0 0 1 22 -14" stroke="#fff" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/>
+        </g>${title("Órbita", k, "4K")}`); },
+      // Robô simpático
       () => { const k = ++uid; return svg("0 0 320 200", `
-        <defs><linearGradient id="d${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F5A"/><stop offset="1" stop-color="#E2483B"/></linearGradient></defs>
-        <rect width="320" height="200" fill="url(#d${k})"/><circle cx="110" cy="95" r="48" fill="#FFF1C9"/>
-        <path d="M0 130Q80 100 160 128T320 118V200H0Z" fill="#B8432F"/><path d="M0 160Q90 130 190 158T320 150V200H0Z" fill="#7C2A24"/>
-        <path d="M250 128l3-20 3 20M248 116h10" stroke="#5A1D18" stroke-width="3" fill="none"/>${title("Sol de Fogo", k)}`); },
-      () => { const k = ++uid; let dash = ""; for (let i = 0; i < 6; i++) { const y = 112 + i * i * 3 + i * 8, w = 2 + i * 1.6; dash += `<rect x="${160 - w / 2}" y="${y}" width="${w}" height="${4 + i * 3}" fill="#F5D76E" opacity=".9"/>`; }
+        <defs><linearGradient id="rb${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#DB2777"/></linearGradient>
+        <filter id="e${k}" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+        <rect width="320" height="200" fill="url(#rb${k})"/>
+        <circle cx="60" cy="40" r="60" fill="#fff" opacity=".07"/><circle cx="280" cy="170" r="80" fill="#000" opacity=".1"/>
+        <g transform="translate(210 0)">
+          <path d="M0 40 V24" stroke="#E2E8F0" stroke-width="4"/><circle cx="0" cy="20" r="7" fill="#FACC15"/>
+          <rect x="-52" y="40" width="104" height="76" rx="22" fill="#F1F5F9"/>
+          <rect x="-40" y="52" width="80" height="50" rx="14" fill="#0B1220"/>
+          <circle cx="-17" cy="76" r="9" fill="#5FE1FF" filter="url(#e${k})"/><circle cx="17" cy="76" r="9" fill="#5FE1FF" filter="url(#e${k})"/>
+          <circle cx="-17" cy="76" r="8" fill="#A5F3FC"/><circle cx="17" cy="76" r="8" fill="#A5F3FC"/>
+          <circle cx="-14" cy="73" r="2.5" fill="#fff"/><circle cx="20" cy="73" r="2.5" fill="#fff"/>
+          <path d="M-10 90 q10 8 20 0" stroke="#5FE1FF" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="-56" cy="78" r="7" fill="#CBD5E1"/><circle cx="56" cy="78" r="7" fill="#CBD5E1"/>
+          <rect x="-36" y="122" width="72" height="66" rx="18" fill="#E2E8F0"/>
+          <circle cx="0" cy="146" r="10" fill="#F43F5E"/><circle cx="0" cy="146" r="4" fill="#FECDD3"/>
+          <path d="M36 134 C58 126 66 108 62 92" stroke="#E2E8F0" stroke-width="12" fill="none" stroke-linecap="round"/>
+          <circle cx="62" cy="88" r="9" fill="#CBD5E1"/>
+          <path d="M-36 136 C-54 146 -58 162 -54 176" stroke="#E2E8F0" stroke-width="12" fill="none" stroke-linecap="round"/>
+        </g>${title("Robô Pipo", k, "NOVO")}`); },
+      // Raposa aventureira
+      () => { const k = ++uid; let trees = ""; const r = rnd(9);
+        for (let x = -10; x < 330; x += 26) { const h = 50 + r() * 40; trees += `<path d="M${x} 150L${x + 14} ${150 - h}L${x + 28} 150Z" fill="#14532D" opacity=".8"/>`; }
         return svg("0 0 320 200", `
-        <defs><linearGradient id="r${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C0A1E"/><stop offset=".55" stop-color="#2A1240"/><stop offset="1" stop-color="#090910"/></linearGradient></defs>
-        <rect width="320" height="200" fill="url(#r${k})"/>${stars(rnd(21), 30, 320, 200, 90, 0.5)}
-        <path d="M150 108H170L320 200H0Z" fill="#1A1A26"/>${dash}
-        <circle cx="140" cy="150" r="6" fill="#FF3B3B"/><circle cx="180" cy="150" r="6" fill="#FF3B3B"/>
-        <circle cx="140" cy="150" r="16" fill="#FF3B3B" opacity=".25"/><circle cx="180" cy="150" r="16" fill="#FF3B3B" opacity=".25"/>
-        <path d="M20 60h60M240 80h70M30 90h40" stroke="#5FE1FF" stroke-width="2" opacity=".5"/>${title("Pista Noturna", k, "TOP 10")}`); },
+        <defs><linearGradient id="f${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A7F3D0"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs>
+        <rect width="320" height="200" fill="url(#f${k})"/>${trees}<rect y="150" width="320" height="50" fill="#14532D"/>
+        <g transform="translate(212 0)">
+          <path d="M30 170 C70 160 80 120 60 104 C70 130 50 150 24 156Z" fill="#EA580C"/><path d="M60 104 C66 110 68 118 66 124 C60 118 56 112 60 104Z" fill="#FFF7ED"/>
+          <ellipse cx="0" cy="168" rx="36" ry="30" fill="#EA580C"/><ellipse cx="0" cy="174" rx="18" ry="20" fill="#FFF7ED"/>
+          <path d="M-26 146 Q0 160 26 146 L24 156 Q0 168 -24 156Z" fill="#2563EB"/>
+          <path d="M-40 92 L-34 44 L-8 78Z" fill="#F97316"/><path d="M40 92 L34 44 L8 78Z" fill="#F97316"/>
+          <path d="M-33 84 L-30 56 L-15 76Z" fill="#7C2D12"/><path d="M33 84 L30 56 L15 76Z" fill="#7C2D12"/>
+          <path d="M-46 104 C-46 76 -24 66 0 66 C24 66 46 76 46 104 C46 128 24 142 0 142 C-24 142 -46 128 -46 104Z" fill="#F97316"/>
+          <path d="M-46 108 C-30 112 -16 124 0 138 C16 124 30 112 46 108 C44 130 24 144 0 144 C-24 144 -44 130 -46 108Z" fill="#FFF7ED"/>
+          <ellipse cx="-17" cy="100" rx="5.5" ry="7" fill="#1C1917"/><ellipse cx="17" cy="100" rx="5.5" ry="7" fill="#1C1917"/>
+          <circle cx="-15" cy="97" r="2" fill="#fff"/><circle cx="19" cy="97" r="2" fill="#fff"/>
+          <ellipse cx="0" cy="118" rx="6" ry="4.5" fill="#1C1917"/>
+          <path d="M-6 126 q6 5 12 0" stroke="#7C2D12" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </g>${title("Raposa Veloz", k)}`); },
+      // Detetive noir
+      () => { const k = ++uid; let rain = ""; const r = rnd(21); for (let i = 0; i < 60; i++) { const x = r() * 340, y = r() * 200; rain += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l-4 12" stroke="#94A3B8" stroke-width="1" opacity="${(0.15 + r() * 0.3).toFixed(2)}"/>`; }
+        return svg("0 0 320 200", `
+        <defs><linearGradient id="dn${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1020"/><stop offset="1" stop-color="#1C1917"/></linearGradient>
+        <linearGradient id="cn${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDE68A" stop-opacity=".55"/><stop offset="1" stop-color="#FDE68A" stop-opacity="0"/></linearGradient></defs>
+        <rect width="320" height="200" fill="url(#dn${k})"/>
+        <path d="M118 0 V200" stroke="#27272A" stroke-width="6"/><path d="M106 36 h24 l-6 10 h-12z" fill="#3F3F46"/><circle cx="118" cy="48" r="6" fill="#FEF3C7"/>
+        <path d="M112 50 L50 200 H260 L124 50Z" fill="url(#cn${k})"/>${rain}
+        <g transform="translate(222 0)">
+          <path d="M-58 200 C-56 156 -40 128 -22 120 L22 120 C40 128 56 156 58 200Z" fill="#3F2E1E"/>
+          <path d="M-22 120 L0 158 L22 120 L14 116 L0 140 L-14 116Z" fill="#2A1F14"/>
+          <path d="M-58 200 C-56 156 -40 128 -22 120" stroke="#FDE68A" stroke-width="2" fill="none" opacity=".6"/>
+          <rect x="-9" y="104" width="18" height="16" fill="#C68A64"/>
+          <path d="M-22 80 C-22 64 22 64 22 80 L20 98 C18 110 8 116 0 116 C-8 116 -18 110 -20 98Z" fill="#D9A07A"/>
+          <path d="M-22 80 L-20 98 C-18 110 -8 116 0 116" stroke="#FDE68A" stroke-width="1.5" fill="none" opacity=".7"/>
+          <rect x="-24" y="74" width="48" height="16" fill="#000" opacity=".35"/>
+          <path d="M-10 104 q10 4 20 0" stroke="#7C4A33" stroke-width="2" fill="none"/>
+          <path d="M-46 74 C-30 68 30 68 46 74 C30 80 -30 80 -46 74Z" fill="#1F1A14"/>
+          <path d="M-26 72 C-26 50 -18 42 0 42 C18 42 26 50 26 72Z" fill="#1F1A14"/>
+          <rect x="-26" y="62" width="52" height="7" fill="#7F1D1D"/>
+        </g>${title("Detetive Lua", k, "TOP 10")}`); },
+      // Garota da aurora
       () => { const k = ++uid; return svg("0 0 320 200", `
         <defs><linearGradient id="b${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020617"/><stop offset="1" stop-color="#0B2340"/></linearGradient>
         <filter id="z${k}"><feGaussianBlur stdDeviation="6"/></filter></defs>
         <rect width="320" height="200" fill="url(#b${k})"/>${stars(rnd(33), 50, 320, 200, 140)}
-        <path d="M-20 90Q60 20 140 70T320 40" stroke="#34F5A4" stroke-width="22" fill="none" opacity=".55" filter="url(#z${k})"/>
-        <path d="M-20 110Q90 50 170 95T340 70" stroke="#3FD0FF" stroke-width="14" fill="none" opacity=".45" filter="url(#z${k})"/>
-        <path d="M0 160L60 118L110 150L170 104L230 146L280 120L320 140V200H0Z" fill="#DCE8F5"/><path d="M0 175L80 150L160 172L250 146L320 168V200H0Z" fill="#9FB6CC"/>${title("Noite Polar", k)}`); }
+        <path d="M-20 80Q60 10 140 60T320 30" stroke="#34F5A4" stroke-width="22" fill="none" opacity=".55" filter="url(#z${k})"/>
+        <path d="M-20 100Q90 40 170 85T340 60" stroke="#3FD0FF" stroke-width="14" fill="none" opacity=".45" filter="url(#z${k})"/>
+        <path d="M0 170L80 150L160 168L250 146L320 164V200H0Z" fill="#CBD9E8"/>
+        <g transform="translate(210 0)">
+          <path d="M-44 200 C-44 160 -30 136 0 132 C30 136 44 160 44 200Z" fill="#DC2626"/>
+          <path d="M-6 140 V200 M6 140 V200" stroke="#991B1B" stroke-width="2"/>
+          <circle cx="0" cy="100" r="40" fill="#F1F5F9"/>
+          <circle cx="0" cy="100" r="40" fill="none" stroke="#E2E8F0" stroke-width="8" stroke-dasharray="3 5"/>
+          <circle cx="0" cy="102" r="28" fill="#B91C1C"/>
+          <circle cx="0" cy="104" r="22" fill="#F5C6A5"/>
+          <path d="M-22 98 C-18 82 18 82 22 98 C12 90 -8 88 -22 98Z" fill="#3B2416"/>
+          <path d="M-12 100 q4 -4 8 0 M4 100 q4 -4 8 0" stroke="#1E293B" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <circle cx="-12" cy="109" r="3.5" fill="#FB7185" opacity=".6"/><circle cx="12" cy="109" r="3.5" fill="#FB7185" opacity=".6"/>
+          <path d="M-5 113 q5 4 10 0" stroke="#9F1239" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </g>${title("Noite Polar", k)}`); }
     ];
 
     // ---------- Montagem ----------
