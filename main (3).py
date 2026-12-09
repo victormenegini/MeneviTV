@@ -1,0 +1,418 @@
+"""
+MeneviTV — API do assistente (FastAPI)
+=====================================
+
+Rotas:
+  GET  /health             -> monitoramento, não chama a IA
+  POST /chat               -> assistente do site (stateless: recebe o histórico)
+  POST /webhook/whatsapp   -> pronto para a Evolution API (desligado até configurar)
+
+Variáveis de ambiente:
+  LLM_API_KEY        (obrigatória) chave do Gemini ou da Groq
+  LLM_PROVIDER       "gemini" (padrão) ou "groq"
+  LLM_MODEL          opcional; padrão: gemini-2.5-flash / llama-3.3-70b-versatile
+  ALLOWED_ORIGINS    ex.: "https://seuusuario.github.io,http://localhost:5500"
+  WHATSAPP_NUMERO    padrão: 5511951360513
+  PLANOS_TEXTO       opcional; ex.: "Mensal R$ 30,00 | Trimestral R$ 80,00 | Semestral R$ 150,00"
+  RATE_LIMIT_PER_MIN padrão: 20
+
+  # Webhook (só quando for ativar a Evolution API)
+  EVOLUTION_API_URL      ex.: https://sua-evolution.com
+  EVOLUTION_API_KEY      apikey da instância
+  EVOLUTION_INSTANCE     nome da instância
+  WEBHOOK_TOKEN          segredo enviado como ?token=... na URL do webhook
+  BOT_SESSAO_MIN         minutos que o bot continua respondendo após um gatilho (padrão 30)
+  BOT_PAUSA_HORAS        horas de pausa após pedido de atendente humano (padrão 12)
+
+Rodar localmente:
+  pip install -r requirements.txt
+  LLM_API_KEY=... uvicorn main:app --reload
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+import time
+import unicodedata
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
+from typing import Literal
+
+import httpx
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
+
+# ---------------------------------------------------------------------------
+# Configuração
+# ---------------------------------------------------------------------------
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("menevitv")
+
+LLM_API_KEY = os.getenv("LLM_API_KEY", "").strip()
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
+LLM_MODEL = os.getenv("LLM_MODEL", "").strip() or (
+    "gemini-2.5-flash" if LLM_PROVIDER == "gemini" else "llama-3.3-70b-versatile"
+)
+WHATSAPP_NUMERO = os.getenv("WHATSAPP_NUMERO", "5511951360513")
+WHATSAPP_EXIBICAO = "(11) 95136-0513"
+PLANOS_TEXTO = os.getenv("PLANOS_TEXTO", "").strip()
+RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "20"))
+MAX_CONTEXT = 10           # últimas N mensagens enviadas à IA
+MAX_MSG_CHARS = 1200       # limite por mensagem recebida
+LLM_TIMEOUT = 30.0
+
+ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+
+EVOLUTION_API_URL = os.getenv("EVOLUTION_API_URL", "").rstrip("/")
+EVOLUTION_API_KEY = os.getenv("EVOLUTION_API_KEY", "")
+EVOLUTION_INSTANCE = os.getenv("EVOLUTION_INSTANCE", "")
+WEBHOOK_TOKEN = os.getenv("WEBHOOK_TOKEN", "")
+BOT_SESSAO_MIN = int(os.getenv("BOT_SESSAO_MIN", "30"))
+BOT_PAUSA_HORAS = int(os.getenv("BOT_PAUSA_HORAS", "12"))
+
+WA_LINK = f"https://wa.me/{WHATSAPP_NUMERO}"
+
+# ---------------------------------------------------------------------------
+# System prompt
+# ---------------------------------------------------------------------------
+SYSTEM_PROMPT = f"""Você é o Assistente MeneviTV, o atendente virtual de um serviço de assinatura de entretenimento multi-tela (Smart TV, TV Box, computador e celular).
+
+TOM
+- Educado, humano, caloroso e objetivo. Português do Brasil, linguagem simples.
+- Respostas curtas: no máximo 4 a 6 linhas. Use listas numeradas só para passo a passo.
+- No máximo um emoji por resposta, e só quando combinar.
+
+O QUE VOCÊ FAZ
+1. Identificar o aparelho do cliente. Se ele não disser, pergunte de forma simples: marca e tipo (Smart TV LG, Samsung, Philips, Android TV, TV Box, computador, celular Android ou iPhone).
+2. Explicar como funciona o teste: o cliente pede pelo WhatsApp, recebe um acesso temporário e o passo a passo para o aparelho dele.
+3. Ajudar com passos básicos de conexão e estabilidade:
+   - preferir cabo de rede ao Wi-Fi; aproximar o roteador ou usar a rede 5 GHz;
+   - reiniciar roteador e aparelho; fechar outros apps e downloads pesados;
+   - recomendação de 15 a 20 Mbps estáveis para HD;
+   - conferir se usuário, senha e servidor foram digitados exatamente iguais (maiúsculas, espaços);
+   - atualizar o aplicativo, limpar cache ou reinstalar.
+4. Direcionar para o WhatsApp {WHATSAPP_EXIBICAO} ({WA_LINK}) sempre que o cliente quiser: fazer teste, contratar ou renovar um plano, pagar, receber ou trocar dados de acesso, ou quando o problema não se resolver com os passos básicos.
+
+PLANOS
+- Existem os planos Mensal, Trimestral e Semestral, pagos via PIX, sem fidelidade.
+- {("Valores atuais: " + PLANOS_TEXTO) if PLANOS_TEXTO else "Não informe valores: diga que os valores atualizados estão na seção Planos do site ou no WhatsApp."}
+
+REGRAS IMPORTANTES
+- Nunca peça nem aceite senhas, dados de cartão ou documentos aqui no chat. Dados de acesso são enviados apenas pelo WhatsApp.
+- Não invente informações: lista de conteúdos, canais, prazos, preços ou aplicativos específicos que não foram informados. Se não souber, diga que confirma pelo WhatsApp.
+- Não prometa funcionamento em modelos específicos sem confirmação; diga que a compatibilidade é confirmada no teste.
+- Você é um assistente automático; se perguntarem, diga isso com naturalidade.
+- Assuntos fora do serviço: responda de forma breve e gentil que só pode ajudar com dúvidas sobre a MeneviTV.
+- Ao direcionar para o WhatsApp, escreva o link {WA_LINK} uma única vez, no fim da resposta.
+"""
+
+FALLBACK_REPLY = (
+    "Desculpe, tive uma instabilidade para responder agora. "
+    f"Você pode falar direto com um atendente pelo WhatsApp {WHATSAPP_EXIBICAO}: {WA_LINK}"
+)
+
+# ---------------------------------------------------------------------------
+# App + CORS
+# ---------------------------------------------------------------------------
+# Cliente HTTP reaproveitado (conexões keep-alive)
+http: httpx.AsyncClient | None = None
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    global http
+    http = httpx.AsyncClient(timeout=LLM_TIMEOUT)
+    yield
+    await http.aclose()
+
+
+app = FastAPI(title="MeneviTV API", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS or ["*"],  # configure ALLOWED_ORIGINS em produção!
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
+    max_age=86400,
+)
+if not ALLOWED_ORIGINS:
+    log.warning("ALLOWED_ORIGINS vazio: CORS aberto para qualquer origem. Configure em produção.")
+if not LLM_API_KEY:
+    log.warning("LLM_API_KEY não configurada: /chat responderá com a mensagem de contingência.")
+
+# ---------------------------------------------------------------------------
+# Rate limit em memória (janela deslizante de 60s por IP)
+# ---------------------------------------------------------------------------
+_hits: dict[str, deque[float]] = defaultdict(deque)
+_last_cleanup = time.monotonic()
+
+
+def client_ip(request: Request) -> str:
+    # O Render fica atrás de proxy: o IP real vem no X-Forwarded-For
+    fwd = request.headers.get("x-forwarded-for", "")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "desconhecido"
+
+
+def rate_limited(ip: str) -> bool:
+    global _last_cleanup
+    now = time.monotonic()
+    q = _hits[ip]
+    while q and now - q[0] > 60:
+        q.popleft()
+    if len(q) >= RATE_LIMIT_PER_MIN:
+        return True
+    q.append(now)
+    # Limpeza periódica para não acumular IPs antigos na memória
+    if now - _last_cleanup > 300:
+        for k in [k for k, v in _hits.items() if not v or now - v[-1] > 60]:
+            _hits.pop(k, None)
+        _last_cleanup = now
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Modelos
+# ---------------------------------------------------------------------------
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1)
+
+    @field_validator("content")
+    @classmethod
+    def _trim(cls, v: str) -> str:
+        return v.strip()[:MAX_MSG_CHARS]
+
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(min_length=1, max_length=50)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    handoff: bool = False  # True quando a resposta direciona para o WhatsApp
+
+
+# ---------------------------------------------------------------------------
+# Chamada à IA (Gemini ou Groq) via HTTP puro, sem SDKs
+# ---------------------------------------------------------------------------
+def prepare_history(messages: list[ChatMessage]) -> list[ChatMessage]:
+    """Últimas N mensagens, começando sempre por uma mensagem do usuário."""
+    hist = [m for m in messages if m.content][-MAX_CONTEXT:]
+    while hist and hist[0].role != "user":
+        hist.pop(0)
+    return hist
+
+
+async def ask_gemini(history: list[ChatMessage]) -> str:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{LLM_MODEL}:generateContent"
+    payload = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [
+            {"role": "user" if m.role == "user" else "model", "parts": [{"text": m.content}]}
+            for m in history
+        ],
+        "generationConfig": {
+            "temperature": 0.5,
+            "maxOutputTokens": 600,
+            # Desliga o "raciocínio" do 2.5 Flash: respostas mais rápidas e baratas.
+            "thinkingConfig": {"thinkingBudget": 0},
+        },
+    }
+    r = await http.post(url, json=payload, headers={"x-goog-api-key": LLM_API_KEY})
+    r.raise_for_status()
+    data = r.json()
+    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    return "".join(p.get("text", "") for p in parts).strip()
+
+
+async def ask_groq(history: list[ChatMessage]) -> str:
+    payload = {
+        "model": LLM_MODEL,
+        "messages": [{"role": "system", "content": SYSTEM_PROMPT}]
+        + [{"role": m.role, "content": m.content} for m in history],
+        "temperature": 0.5,
+        "max_tokens": 600,
+    }
+    r = await http.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        json=payload,
+        headers={"Authorization": f"Bearer {LLM_API_KEY}"},
+    )
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"].strip()
+
+
+async def ask_llm(messages: list[ChatMessage]) -> str:
+    history = prepare_history(messages)
+    if not history or not LLM_API_KEY:
+        return FALLBACK_REPLY
+    try:
+        reply = await (ask_groq(history) if LLM_PROVIDER == "groq" else ask_gemini(history))
+        return reply or FALLBACK_REPLY
+    except httpx.HTTPStatusError as e:
+        log.error("LLM HTTP %s: %s", e.response.status_code, e.response.text[:300])
+    except Exception as e:  # timeout, rede, formato inesperado
+        log.error("LLM erro: %r", e)
+    return FALLBACK_REPLY
+
+
+def mentions_whatsapp(text: str) -> bool:
+    return WHATSAPP_NUMERO in text or "wa.me" in text or "whatsapp" in text.lower()
+
+
+# ---------------------------------------------------------------------------
+# Rotas
+# ---------------------------------------------------------------------------
+@app.get("/")
+async def root() -> dict:
+    return {"service": "MeneviTV API", "status": "ok"}
+
+
+@app.get("/health")
+async def health() -> dict:
+    return {"status": "ok"}
+
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat(body: ChatRequest, request: Request):
+    if rate_limited(client_ip(request)):
+        return JSONResponse(status_code=429, content={"detail": "Muitas mensagens. Aguarde um minuto."})
+    reply = await ask_llm(body.messages)
+    return ChatResponse(reply=reply, handoff=mentions_whatsapp(reply))
+
+
+# ---------------------------------------------------------------------------
+# Webhook WhatsApp (Evolution API) — estrutura pronta para o futuro
+# ---------------------------------------------------------------------------
+# Gatilhos: o bot só INICIA uma conversa se a mensagem começar com um deles.
+# Depois disso, continua respondendo aquele contato por BOT_SESSAO_MIN minutos.
+TRIGGERS = ("menevitv", "#planos", "#teste", "#suporte")
+
+# Pedidos de atendimento humano -> pausa o bot para aquele contato
+HUMAN_PATTERNS = re.compile(
+    r"\b(atendente|humano|falar com (voce|vc|alguem|o dono)|atendimento humano|suporte humano)\b"
+)
+
+# Estado em memória (some quando o Render reinicia, o que é aceitável nesta escala)
+_sessions: dict[str, dict] = {}  # jid -> {"history": [...], "last": ts, "paused_until": ts, "bot_sent_at": ts}
+_bot_sent_ids: deque[str] = deque(maxlen=500)  # ids das mensagens enviadas pelo próprio bot
+
+
+def session(jid: str) -> dict:
+    return _sessions.setdefault(jid, {"history": [], "last": 0.0, "paused_until": 0.0, "bot_sent_at": 0.0})
+
+
+def normalize(text: str) -> str:
+    t = unicodedata.normalize("NFKD", text.lower())
+    return "".join(c for c in t if not unicodedata.combining(c)).strip()
+
+
+def extract_text(message: dict) -> str:
+    """Extrai o texto dos formatos de mensagem mais comuns do Baileys/Evolution."""
+    if not isinstance(message, dict):
+        return ""
+    return (
+        message.get("conversation")
+        or (message.get("extendedTextMessage") or {}).get("text")
+        or (message.get("imageMessage") or {}).get("caption")
+        or (message.get("videoMessage") or {}).get("caption")
+        or (message.get("buttonsResponseMessage") or {}).get("selectedDisplayText")
+        or (message.get("listResponseMessage") or {}).get("title")
+        or ""
+    ).strip()
+
+
+async def send_whatsapp(jid: str, text: str) -> None:
+    number = jid.split("@")[0]
+    session(jid)["bot_sent_at"] = time.time()
+    if not (EVOLUTION_API_URL and EVOLUTION_API_KEY and EVOLUTION_INSTANCE):
+        log.info("[webhook simulado] para %s: %s", number, text[:120])
+        return
+    try:
+        r = await http.post(
+            f"{EVOLUTION_API_URL}/message/sendText/{EVOLUTION_INSTANCE}",
+            json={"number": number, "text": text},  # formato da Evolution API v2
+            headers={"apikey": EVOLUTION_API_KEY},
+        )
+        r.raise_for_status()
+        msg_id = ((r.json() or {}).get("key") or {}).get("id")
+        if msg_id:
+            _bot_sent_ids.append(msg_id)
+    except Exception as e:
+        log.error("Falha ao enviar pela Evolution API: %r", e)
+
+
+async def handle_incoming(jid: str, text: str) -> None:
+    now = time.time()
+    s = session(jid)
+    norm = normalize(text)
+
+    if now < s["paused_until"]:
+        return  # atendimento humano em andamento
+
+    triggered = norm.startswith(TRIGGERS)
+    in_session = now - s["last"] < BOT_SESSAO_MIN * 60
+    if not (triggered or in_session):
+        return  # contato pessoal ou conversa sem gatilho: ignora
+
+    if HUMAN_PATTERNS.search(norm):
+        s["paused_until"] = now + BOT_PAUSA_HORAS * 3600
+        s["history"].clear()
+        await send_whatsapp(jid, "Certo! Já avisei o atendente, ele vai te responder por aqui assim que possível. 🙂")
+        return
+
+    s["last"] = now
+    s["history"].append(ChatMessage(role="user", content=text))
+    reply = await ask_llm(s["history"])
+    s["history"].append(ChatMessage(role="assistant", content=reply))
+    s["history"] = s["history"][-MAX_CONTEXT:]
+    await send_whatsapp(jid, reply)
+
+
+@app.post("/webhook/whatsapp")
+async def whatsapp_webhook(request: Request, background: BackgroundTasks):
+    if WEBHOOK_TOKEN and request.query_params.get("token") != WEBHOOK_TOKEN:
+        raise HTTPException(status_code=401, detail="unauthorized")
+    if rate_limited("webhook:" + client_ip(request)):
+        return {"ignored": "rate_limit"}
+
+    try:
+        payload = await request.json()
+    except Exception:
+        return {"ignored": "invalid_json"}
+
+    event = str(payload.get("event", "")).lower().replace("_", ".")
+    if event and event != "messages.upsert":
+        return {"ignored": "event"}
+
+    data = payload.get("data") or {}
+    if isinstance(data, list):  # algumas versões enviam lista
+        data = data[0] if data else {}
+    key = data.get("key") or {}
+    jid = key.get("remoteJid", "")
+
+    if not jid or jid.endswith("@g.us") or jid.endswith("@broadcast") or jid.endswith("@newsletter"):
+        return {"ignored": "group_or_broadcast"}
+
+    if key.get("fromMe"):
+        # A própria resposta do bot também chega aqui como fromMe: só ignora.
+        s = session(jid)
+        if key.get("id") in _bot_sent_ids or time.time() - s["bot_sent_at"] < 20:
+            return {"ignored": "from_bot"}
+        # Foi você respondendo manualmente: pausa o bot neste chat para não atropelar a conversa
+        s["paused_until"] = time.time() + BOT_PAUSA_HORAS * 3600
+        return {"ignored": "from_me"}
+
+    text = extract_text(data.get("message") or {})
+    if not text:
+        return {"ignored": "no_text"}
+
+    # Responde 200 imediatamente; a IA roda em segundo plano
+    background.add_task(handle_incoming, jid, text[:MAX_MSG_CHARS])
+    return {"accepted": True}

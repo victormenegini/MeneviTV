@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- Página interna: não indexar, não seguir links, não arquivar -->
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+  <meta name="googlebot" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#090C0B" />
+  <title>Operação · MeneviTV</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111614'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='%2394A3B8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #090C0B; --surface: #111614; --surface-2: #151B18;
+      --border: rgba(255,255,255,0.08); --border-strong: rgba(255,255,255,0.14);
+      --accent: #22C55E; --accent-soft: rgba(34,197,94,0.12);
+      --warn: #F59E0B; --warn-soft: rgba(245,158,11,0.12);
+      --danger: #F87171; --danger-soft: rgba(248,113,113,0.12);
+      --text: #F8FAFC; --muted: #94A3B8; --dim: #64748B;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55;
+      -webkit-font-smoothing: antialiased; min-height: 100dvh;
+    }
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(50% 35% at 50% -5%, rgba(34,197,94,0.10), transparent 70%); }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+    .hidden { display: none !important; }
+
+    /* ---------- Controles ---------- */
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field label { font-size: 0.78rem; font-weight: 500; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .input, .select, .textarea {
+      width: 100%; height: 42px; padding: 0 12px;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 11px;
+      transition: border-color 0.25s var(--ease), background 0.25s var(--ease);
+    }
+    .textarea { height: auto; padding: 12px; resize: vertical; line-height: 1.5; }
+    .select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; padding-right: 34px; }
+    .select option { background: #111614; }
+    .input:focus, .select:focus, .textarea:focus { outline: none; border-color: rgba(34,197,94,0.5); background: rgba(255,255,255,0.045); }
+    .input.flash { animation: flash 1s var(--ease); }
+    @keyframes flash { 0% { border-color: var(--accent); background: rgba(34,197,94,0.14); } 100% { border-color: var(--border); } }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88rem; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 11px; font-weight: 600; font-size: 0.875rem; white-space: nowrap; transition: transform 0.3s var(--ease), background 0.25s, border-color 0.25s, opacity 0.2s; }
+    .btn:active { transform: scale(0.97); }
+    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .btn-primary { background: var(--accent); color: #04140A; }
+    .btn-primary:hover { background: #2fd36b; }
+    .btn-ghost { border: 1px solid var(--border-strong); background: rgba(255,255,255,0.02); }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.05); }
+    .btn-sm { height: 34px; padding: 0 12px; font-size: 0.8rem; border-radius: 9px; }
+    .btn.ok { background: var(--accent-soft); color: var(--accent); border-color: rgba(34,197,94,0.4); }
+
+    .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .tag.ok { color: var(--accent); background: var(--accent-soft); }
+    .tag.warn { color: var(--warn); background: var(--warn-soft); }
+    .tag.bad { color: var(--danger); background: var(--danger-soft); }
+    .tag.off { color: var(--dim); background: rgba(255,255,255,0.04); }
+
+    .card { background: rgba(17,22,20,0.75); border: 1px solid var(--border); border-radius: 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 22px; }
+    .card h2 { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; letter-spacing: -0.01em; }
+    .card .sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 18px; }
+
+    /* ---------- Tela de bloqueio ---------- */
+    .lock { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: var(--bg); }
+    .lock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(40% 40% at 50% 30%, rgba(34,197,94,0.10), transparent 70%); pointer-events: none; }
+    .lock-box { position: relative; width: 100%; max-width: 360px; text-align: center; animation: rise 0.7s var(--ease) both; }
+    .lock-box .logo { font-weight: 600; font-size: 1.1rem; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .lock-box .logo span { color: var(--muted); }
+    .lock-box p { color: var(--muted); font-size: 0.88rem; margin-bottom: 24px; }
+    .lock-box form { display: flex; flex-direction: column; gap: 10px; }
+    .lock-box .input { height: 46px; text-align: center; letter-spacing: 0.1em; }
+    .lock-err { color: var(--danger); font-size: 0.82rem; min-height: 1.2em; }
+    .shake { animation: shake 0.45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .lock-reset { margin-top: 18px; font-size: 0.75rem; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ---------- Layout ---------- */
+    .app { max-width: 1180px; margin: 0 auto; padding: 18px 16px 80px; }
+    header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    header .logo { font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    header .logo span { color: var(--muted); font-weight: 500; }
+    header .logo em { font-style: normal; font-size: 0.7rem; font-weight: 600; color: var(--muted); border: 1px solid var(--border-strong); border-radius: 999px; padding: 2px 8px; }
+
+    .tabs { position: relative; display: inline-flex; padding: 4px; gap: 4px; border: 1px solid var(--border); border-radius: 13px; background: rgba(17,22,20,0.7); margin-bottom: 18px; }
+    .tab { position: relative; z-index: 1; height: 38px; padding: 0 16px; border-radius: 10px; font-size: 0.86rem; font-weight: 500; color: var(--muted); transition: color 0.3s var(--ease); display: flex; align-items: center; gap: 8px; }
+    .tab[aria-selected="true"] { color: var(--text); }
+    .tab .count { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--danger-soft); color: var(--danger); }
+    .tab-ind { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border-strong); transition: transform 0.45s var(--ease), width 0.45s var(--ease); }
+    .panel { animation: rise 0.5s var(--ease) both; }
+
+    .grid-2 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+    @media (min-width: 980px) { .grid-2 { grid-template-columns: 1fr 1fr; align-items: start; } }
+    .row { display: grid; gap: 12px; grid-template-columns: 1fr; }
+    @media (min-width: 560px) { .row.c2 { grid-template-columns: 1fr 1fr; } .row.c3 { grid-template-columns: repeat(3, 1fr); } }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .divider { height: 1px; background: var(--border); margin: 6px 0; }
+
+    /* Alternador de sufixo */
+    .seg { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.02); }
+    .seg button { height: 30px; padding: 0 12px; border-radius: 7px; font-size: 0.8rem; font-weight: 600; color: var(--muted); transition: background 0.3s var(--ease), color 0.3s; }
+    .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+    .output { min-height: 320px; font-size: 0.88rem; white-space: pre-wrap; }
+    .hint { font-size: 0.75rem; color: var(--dim); }
+
+    /* ---------- CRM ---------- */
+    .stats { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); margin-bottom: 16px; }
+    @media (min-width: 760px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+    .stat { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--border); background: rgba(17,22,20,0.7); text-align: left; transition: border-color 0.3s var(--ease), transform 0.3s var(--ease); }
+    .stat:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .stat.active { border-color: rgba(34,197,94,0.45); }
+    .stat b { display: block; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 0.78rem; color: var(--muted); }
+    .stat.bad b { color: var(--danger); } .stat.warn b { color: var(--warn); }
+
+    .crm-layout { display: grid; gap: 16px; grid-template-columns: 1fr; }
+    @media (min-width: 980px) { .crm-layout { grid-template-columns: 340px 1fr; align-items: start; } .crm-side { position: sticky; top: 16px; } }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .toolbar .input { flex: 1; min-width: 180px; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .client { display: grid; gap: 10px 14px; grid-template-columns: 1fr auto; align-items: center; padding: 14px 16px; border-radius: 13px; border: 1px solid var(--border); background: rgba(17,22,20,0.6); transition: border-color 0.3s var(--ease), background 0.3s; animation: rise 0.4s var(--ease) both; }
+    .client:hover { border-color: var(--border-strong); background: rgba(21,27,24,0.8); }
+    .client .name { font-weight: 600; font-size: 0.95rem; }
+    .client .meta { font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; }
+    .client .when { text-align: right; }
+    .client .when small { display: block; font-size: 0.75rem; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .client .acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+    @media (min-width: 760px) {
+      .client { grid-template-columns: minmax(0, 1fr) 150px auto; }
+      .client .acts { grid-column: auto; justify-content: flex-end; }
+    }
+    .icon-only { width: 34px; padding: 0; }
+    .empty { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 0.9rem; border: 1px dashed var(--border-strong); border-radius: 14px; }
+
+    .backup-note { display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: var(--muted); padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border); margin-top: 12px; }
+    .backup-note.warn { border-color: rgba(245,158,11,0.35); color: var(--warn); background: var(--warn-soft); }
+
+    details.settings summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.settings summary::-webkit-details-marker { display: none; }
+    details.settings summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 1.1rem; transition: transform 0.3s var(--ease); }
+    details.settings[open] summary::after { transform: rotate(45deg); }
+    details.settings .stack { margin-top: 14px; }
+
+    /* ---------- Toast com desfazer ---------- */
+    .toast { position: fixed; left: 50%; bottom: 22px; z-index: 90; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 16px; border-radius: 13px; background: rgba(21,27,24,0.95); border: 1px solid var(--border-strong); box-shadow: 0 16px 40px -12px rgba(0,0,0,0.7); font-size: 0.86rem; transition: transform 0.45s var(--ease), opacity 0.3s var(--ease); max-width: calc(100% - 32px); }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    .toast button { color: var(--accent); font-weight: 600; font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; }
+    .toast button:hover { background: var(--accent-soft); }
+
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== BLOQUEIO ===================== -->
+  <div class="lock" id="lock">
+    <div class="lock-box" id="lockBox">
+      <div class="logo">Menevi<span>TV</span> · Operação</div>
+      <p id="lockMsg">Digite a senha para continuar.</p>
+      <form id="lockForm" autocomplete="off">
+        <input class="input" type="password" id="lockPass" placeholder="Senha" autocomplete="current-password" required />
+        <input class="input hidden" type="password" id="lockPass2" placeholder="Confirme a senha" autocomplete="new-password" />
+        <button class="btn btn-primary" type="submit" id="lockBtn" style="height:46px">Entrar</button>
+        <div class="lock-err" id="lockErr"></div>
+      </form>
+      <button class="lock-reset" id="lockReset" type="button">Esqueci a senha</button>
+    </div>
+  </div>
+
+  <!-- ===================== APP ===================== -->
+  <div class="app hidden" id="app">
+    <header class="top">
+      <div class="logo">Menevi<span>TV</span> <em>Operação</em></div>
+      <button class="btn btn-ghost btn-sm" id="lockNow" title="Bloquear agora">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+        Bloquear
+      </button>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <span class="tab-ind" id="tabInd"></span>
+      <button class="tab" role="tab" aria-selected="true" data-tab="fmt" id="tab-fmt">Credenciais</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="crm" id="tab-crm">Clientes <span class="count hidden" id="dueCount"></span></button>
+    </div>
+
+    <!-- ============ ABA 1: FORMATADOR ============ -->
+    <section class="panel" id="panel-fmt" role="tabpanel" aria-labelledby="tab-fmt">
+      <div class="grid-2">
+        <div class="stack">
+          <div class="card">
+            <h2>1 · Texto do painel</h2>
+            <p class="sub">Cole o texto gerado no painel de gestão. Os campos abaixo são preenchidos automaticamente e continuam editáveis.</p>
+            <textarea class="textarea mono" id="raw" rows="7" placeholder="Usuário: joao123&#10;Senha: abc456&#10;Servidor: http://exemplo.com:8080&#10;Link: http://..."></textarea>
+            <div class="actions" style="margin-top:10px">
+              <button class="btn btn-ghost btn-sm" id="pasteBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/></svg>
+                Colar da área de transferência
+              </button>
+              <button class="btn btn-ghost btn-sm" id="clearBtn">Limpar tudo</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>2 · Dados de acesso</h2>
+            <p class="sub">Confira e ajuste se o formato do texto tiver mudado.</p>
+            <div class="stack">
+              <div class="row c2">
+                <div class="field"><label for="fUser">Usuário <span class="tag off" data-st="usuario">—</span></label><input class="input mono" id="fUser" autocomplete="off" spellcheck="false" /></div>
+                <div class="field"><label for="fPass">Senha <span class="tag off" data-st="senha">—</span></label><input class="input mono" id="fPass" autocomplete="off" spellcheck="false" /></div>
+              </div>
+              <div class="field"><label for="fServer">Servidor <span class="tag off" data-st="servidor">—</span></label><input class="input mono" id="fServer" autocomplete="off" spellcheck="false" placeholder="http://servidor:porta" /></div>
+              <div class="field">
+                <label for="fLink">Link de acesso
+                  <span style="display:flex;align-items:center;gap:8px">
+                    <span class="tag off" data-st="link">—</span>
+                    <span class="seg" role="group" aria-label="Sufixo do link" id="suffixSeg"></span>
+                  </span>
+                </label>
+                <input class="input mono" id="fLink" autocomplete="off" spellcheck="false" />
+                <span class="hint">Os botões de sufixo montam o link como <b>servidor + sufixo</b>. Edite os sufixos em <code>CONFIG.SUFIXOS</code>.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>3 · Cliente e aparelho</h2>
+            <p class="sub">Opcional: com o WhatsApp preenchido, o botão já abre a conversa do cliente.</p>
+            <div class="stack">
+              <div class="row c2">
+                <div class="field"><label for="fName">Nome do cliente</label><input class="input" id="fName" autocomplete="off" placeholder="Ex.: Carlos" /></div>
+                <div class="field"><label for="fPhone">WhatsApp do cliente</label><input class="input" id="fPhone" inputmode="tel" autocomplete="off" placeholder="(11) 90000-0000" /></div>
+              </div>
+              <div class="row c2">
+                <div class="field"><label for="fProfile">Perfil do aparelho</label><select class="select" id="fProfile"></select></div>
+                <div class="field"><label for="fKind">Tipo de mensagem</label>
+                  <select class="select" id="fKind"><option value="teste">Acesso teste</option><option value="ativo">Assinatura ativada</option></select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="position:sticky;top:16px">
+          <h2>Mensagem pronta</h2>
+          <p class="sub">Gerada automaticamente. Você pode ajustar o texto antes de enviar.</p>
+          <textarea class="textarea output" id="out" rows="16"></textarea>
+          <div class="actions" style="margin-top:12px">
+            <button class="btn btn-primary" id="copyBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1"/></svg>
+              <span>Copiar Mensagem</span>
+            </button>
+            <a class="btn btn-ghost" id="waBtn" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/></svg>
+              Abrir no WhatsApp
+            </a>
+            <button class="btn btn-ghost" id="toCrmBtn" title="Cadastrar este cliente no controle de vencimentos">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              Salvar no controle
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ABA 2: CLIENTES ============ -->
+    <section class="panel hidden" id="panel-crm" role="tabpanel" aria-labelledby="tab-crm">
+      <div class="stats" id="stats"></div>
+
+      <div class="crm-layout">
+        <aside class="crm-side stack">
+          <div class="card">
+            <h2 id="formTitle">Novo cliente</h2>
+            <p class="sub">Salvo só neste navegador. Faça backup com frequência.</p>
+            <form class="stack" id="cForm" autocomplete="off">
+              <input type="hidden" id="cId" />
+              <div class="field"><label for="cName">Nome</label><input class="input" id="cName" required /></div>
+              <div class="field"><label for="cPhone">WhatsApp</label><input class="input" id="cPhone" inputmode="tel" placeholder="(11) 90000-0000" required /></div>
+              <div class="row c2">
+                <div class="field"><label for="cDevice">Dispositivo</label><select class="select" id="cDevice"></select></div>
+                <div class="field"><label for="cPlan">Plano</label><select class="select" id="cPlan"></select></div>
+              </div>
+              <div class="field"><label for="cDue">Vencimento <button type="button" class="hint" id="due30" style="color:var(--accent)">+30 dias a partir de hoje</button></label><input class="input" type="date" id="cDue" required /></div>
+              <div class="field"><label for="cNote">Observação</label><input class="input" id="cNote" placeholder="Opcional" /></div>
+              <div class="actions">
+                <button class="btn btn-primary" type="submit" id="cSave">Adicionar</button>
+                <button class="btn btn-ghost hidden" type="button" id="cCancel">Cancelar</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Backup</h2>
+            <p class="sub">Exporte um arquivo JSON e guarde no Drive ou no celular.</p>
+            <div class="actions">
+              <button class="btn btn-ghost btn-sm" id="exportBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+                Exportar JSON
+              </button>
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg>
+                Importar JSON
+                <input type="file" accept="application/json,.json" id="importFile" hidden />
+              </label>
+            </div>
+            <div class="backup-note" id="backupNote"></div>
+          </div>
+
+          <div class="card">
+            <details class="settings">
+              <summary>Configurações de cobrança</summary>
+              <div class="stack">
+                <div class="field"><label for="sPix">Chave PIX</label><input class="input mono" id="sPix" /></div>
+                <div class="field"><label for="sPixName">Nome do recebedor</label><input class="input" id="sPixName" /></div>
+                <div class="row c3">
+                  <div class="field"><label for="sPriceM">Mensal</label><input class="input" id="sPriceM" placeholder="R$ XX,XX" /></div>
+                  <div class="field"><label for="sPriceT">Trimestral</label><input class="input" id="sPriceT" placeholder="R$ XX,XX" /></div>
+                  <div class="field"><label for="sPriceS">Semestral</label><input class="input" id="sPriceS" placeholder="R$ XX,XX" /></div>
+                </div>
+                <span class="hint">Salvo automaticamente neste navegador e incluído no backup.</span>
+              </div>
+            </details>
+          </div>
+        </aside>
+
+        <div>
+          <div class="toolbar">
+            <input class="input" type="search" id="search" placeholder="Buscar por nome, telefone ou aparelho…" />
+          </div>
+          <div class="list" id="list"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" class="hidden">Desfazer</button></div>
+
+  <script>
+  "use strict";
+  /* =================================================================
+     CONFIGURAÇÃO — edite aqui
+     ================================================================= */
+  const CONFIG = {
+    MEU_WHATSAPP: "5511951360513",
+
+    // Dois sufixos para o alternador do link. Placeholders aceitos: {usuario} {senha}
+    // O link final é: servidor (sem barra no fim) + sufixo.
+    SUFIXOS: [
+      { rotulo: "A", valor: "/" },
+      { rotulo: "B", valor: "/?u={usuario}&p={senha}" }
+    ],
+
+    // Dias de cada plano (usado no botão Renovar)
+    PLANOS: { mensal: { nome: "Mensal", dias: 30 }, trimestral: { nome: "Trimestral", dias: 90 }, semestral: { nome: "Semestral", dias: 180 } },
+
+    // Valores iniciais das configurações de cobrança (depois editáveis na aba Clientes)
+    COBRANCA_PADRAO: { pix: "SUA-CHAVE-PIX", recebedor: "Seu Nome", precos: { mensal: "R$ XX,XX", trimestral: "R$ XX,XX", semestral: "R$ XX,XX" } },
+
+    // Bloqueio automático após X minutos sem atividade
+    AUTO_BLOQUEIO_MIN: 30,
+
+    /* Perfis de aparelho e passo a passo.
+       Placeholders: {usuario} {senha} {servidor} {link}
+       "campos" define quais dados aparecem no bloco de acesso. */
+    PERFIS: {
+      tv_a: {
+        nome: "Smart TV · Perfil A",
+        campos: ["usuario", "senha", "servidor"],
+        passos: [
+          "Na loja de aplicativos da TV, instale o aplicativo indicado.",
+          "Abra o aplicativo e escolha a opção de login com usuário e senha.",
+          "Preencha o *servidor*, o *usuário* e a *senha* exatamente como estão acima.",
+          "Confirme e aguarde carregar. Na primeira vez pode levar alguns segundos."
+        ]
+      },
+      tv_b: {
+        nome: "Smart TV · Perfil B",
+        campos: ["link"],
+        passos: [
+          "Abra o aplicativo indicado na sua TV.",
+          "Anote o código/MAC que aparece na tela e me envie aqui.",
+          "Eu faço a liberação e te aviso. Depois é só reiniciar o aplicativo."
+        ]
+      },
+      mobile: {
+        nome: "Android / Celular",
+        campos: ["usuario", "senha", "servidor"],
+        passos: [
+          "Instale o aplicativo indicado pela Play Store (ou App Store no iPhone).",
+          "Toque em adicionar conta / login.",
+          "Preencha *servidor*, *usuário* e *senha* como estão acima.",
+          "Dica: no Wi-Fi a reprodução fica mais estável que nos dados móveis."
+        ]
+      },
+      web: {
+        nome: "Navegador / Link direto",
+        campos: ["link", "usuario", "senha"],
+        passos: [
+          "Abra o link acima no navegador (Chrome, Edge ou Safari).",
+          "Se pedir login, use o usuário e a senha informados.",
+          "Para melhor resultado, mantenha o navegador atualizado."
+        ]
+      }
+    },
+
+    // Textos das mensagens
+    TEXTOS: {
+      saudacao: (nome) => nome ? `Olá, ${nome}! Tudo bem? 😊` : "Olá! Tudo bem? 😊",
+      intro: {
+        teste: "Seu *acesso teste* da MeneviTV está pronto! Seguem os dados:",
+        ativo: "Sua assinatura da MeneviTV está *ativa*! Seguem os seus dados de acesso:"
+      },
+      rotulos: { usuario: "👤 Usuário", senha: "🔑 Senha", servidor: "🌐 Servidor", link: "🔗 Link" },
+      tituloPassos: (perfil) => `*Como configurar (${perfil}):*`,
+      fechamento: {
+        teste: "Qualquer dificuldade, é só me chamar aqui que eu te ajudo. Aproveite o teste! 🎬",
+        ativo: "Obrigado pela confiança! Qualquer dúvida, estou por aqui. 🎬"
+      },
+      lembrete: {
+        antes: (c, d) => `Olá, ${c.nome}! Tudo bem? 😊\n\nPassando para lembrar que sua assinatura MeneviTV (${c.plano}) vence em *${d} dia${d > 1 ? "s" : ""}* (${c.dataBR}).`,
+        hoje: (c) => `Olá, ${c.nome}! Tudo bem? 😊\n\nSua assinatura MeneviTV (${c.plano}) vence *hoje* (${c.dataBR}).`,
+        vencido: (c, d) => `Olá, ${c.nome}! Tudo bem? 😊\n\nSua assinatura MeneviTV (${c.plano}) venceu há ${d} dia${d > 1 ? "s" : ""} (${c.dataBR}). Quer renovar para continuar assistindo?`,
+        pagamento: (c, cfg) => `Para renovar${c.valor ? ` (*${c.valor}*)` : ""}, é só fazer o PIX:\n🔑 Chave: *${cfg.pix}*\n👤 ${cfg.recebedor}\n\nDepois me envie o comprovante por aqui que eu confirmo. Obrigado! 🙏`
+      }
+    }
+  };
+
+  /* =================================================================
+     UTILITÁRIOS
+     ================================================================= */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k, fb) { try { const v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); } catch { return fb; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Não foi possível salvar no navegador."); } }
+  };
+  const KEYS = { lock: "mtv_op_lock", clients: "mtv_op_clients", cfg: "mtv_op_cfg", backup: "mtv_op_last_backup", fmt: "mtv_op_fmt" };
+
+  // Telefone: só dígitos; adiciona 55 se vier com DDD (10 ou 11 dígitos)
+  function normPhone(v) {
+    let d = String(v || "").replace(/\D/g, "");
+    if (d.length === 10 || d.length === 11) d = "55" + d;
+    return d;
+  }
+  function fmtPhone(d) {
+    const m = String(d).match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+    return m ? `(${m[1]}) ${m[2]}-${m[3]}` : d;
+  }
+  const wa = (phone, text) => phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+  // Datas no fuso local (evita o bug de UTC do new Date("YYYY-MM-DD"))
+  const pad = (n) => String(n).padStart(2, "0");
+  const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const fromISO = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const daysUntil = (iso) => Math.round((fromISO(iso) - today()) / 86400000);
+  const dateBR = (iso) => fromISO(iso).toLocaleDateString("pt-BR");
+
+  let toastTimer = 0, undoFn = null;
+  function toast(msg, undo) {
+    $("#toastMsg").textContent = msg;
+    undoFn = undo || null;
+    $("#toastUndo").classList.toggle("hidden", !undo);
+    $("#toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("#toast").classList.remove("show"); undoFn = null; }, undo ? 6000 : 2600);
+  }
+  $("#toastUndo").addEventListener("click", () => { if (undoFn) undoFn(); undoFn = null; $("#toast").classList.remove("show"); });
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch {
+      const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok;
+    }
+  }
+
+  /* =================================================================
+     BLOQUEIO POR SENHA (PBKDF2 + sal, guardado só neste navegador)
+     Importante: isto protege contra alguém que use o SEU computador/celular.
+     A página em si é pública no GitHub Pages; por isso nenhum dado de
+     cliente fica no código — tudo mora no localStorage deste navegador.
+     ================================================================= */
+  const hasCrypto = !!(window.crypto && crypto.subtle);
+  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function derive(pass, saltBytes) {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: saltBytes, iterations: 150000, hash: "SHA-256" }, key, 256);
+    return b64(bits);
+  }
+
+  const lockEl = $("#lock"), appEl = $("#app");
+  let creating = false;
+
+  function setupLockScreen() {
+    const saved = store.get(KEYS.lock, null);
+    if (!hasCrypto) {
+      $("#lockMsg").textContent = "Este navegador não suporta o bloqueio (abra pelo endereço https). Entrando sem senha.";
+      setTimeout(unlock, 1200); return;
+    }
+    if (sessionStorage.getItem("mtv_unlocked") === "1" && saved) { unlock(); return; }
+    creating = !saved;
+    $("#lockPass2").classList.toggle("hidden", !creating);
+    $("#lockPass2").required = creating;
+    $("#lockMsg").textContent = creating ? "Primeiro acesso neste navegador: crie uma senha (mín. 6 caracteres)." : "Digite a senha para continuar.";
+    $("#lockBtn").textContent = creating ? "Criar senha e entrar" : "Entrar";
+    $("#lockReset").classList.toggle("hidden", creating);
+    lockEl.classList.remove("hidden"); appEl.classList.add("hidden");
+    setTimeout(() => $("#lockPass").focus(), 100);
+  }
+  function lockError(msg) {
+    $("#lockErr").textContent = msg;
+    const box = $("#lockBox"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+  }
+  $("#lockForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const p1 = $("#lockPass").value;
+    if (creating) {
+      if (p1.length < 6) return lockError("Use pelo menos 6 caracteres.");
+      if (p1 !== $("#lockPass2").value) return lockError("As senhas não conferem.");
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      store.set(KEYS.lock, { salt: b64(salt), hash: await derive(p1, salt) });
+      unlock();
+    } else {
+      const saved = store.get(KEYS.lock, null);
+      const h = await derive(p1, unb64(saved.salt));
+      if (h === saved.hash) unlock(); else { lockError("Senha incorreta."); $("#lockPass").select(); }
+    }
+  });
+  $("#lockReset").addEventListener("click", () => {
+    if (!confirm("Para redefinir a senha, TODOS os dados salvos neste navegador (clientes e configurações) serão apagados.\n\nRecomendado: só faça isso se tiver um backup JSON.\n\nApagar e criar nova senha?")) return;
+    Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+    location.reload();
+  });
+  function unlock() {
+    sessionStorage.setItem("mtv_unlocked", "1");
+    lockEl.classList.add("hidden"); appEl.classList.remove("hidden");
+    $("#lockPass").value = ""; $("#lockPass2").value = ""; $("#lockErr").textContent = "";
+    initApp();
+  }
+  function lockNow() { sessionStorage.removeItem("mtv_unlocked"); location.reload(); }
+  $("#lockNow").addEventListener("click", lockNow);
+
+  // Bloqueio automático por inatividade
+  let idleTimer = 0;
+  const resetIdle = () => { clearTimeout(idleTimer); idleTimer = setTimeout(lockNow, CONFIG.AUTO_BLOQUEIO_MIN * 60000); };
+  ["pointerdown", "keydown", "scroll"].forEach((ev) => addEventListener(ev, resetIdle, { passive: true }));
+
+  /* =================================================================
+     ABAS
+     ================================================================= */
+  function selectTab(name) {
+    $$(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+    $("#panel-fmt").classList.toggle("hidden", name !== "fmt");
+    $("#panel-crm").classList.toggle("hidden", name !== "crm");
+    moveIndicator();
+    if (name === "crm") renderCRM();
+    try { sessionStorage.setItem("mtv_tab", name); } catch {}
+  }
+  function moveIndicator() {
+    const t = $(".tab[aria-selected='true']"), ind = $("#tabInd");
+    if (!t) return;
+    ind.style.width = t.offsetWidth + "px";
+    ind.style.transform = `translateX(${t.offsetLeft - 4}px)`;
+  }
+  $$(".tab").forEach((t) => t.addEventListener("click", () => selectTab(t.dataset.tab)));
+  addEventListener("resize", moveIndicator);
+
+  /* =================================================================
+     ABA 1 — EXTRAÇÃO E FORMATAÇÃO DE CREDENCIAIS
+     ================================================================= */
+  const F = { user: $("#fUser"), pass: $("#fPass"), server: $("#fServer"), link: $("#fLink"), name: $("#fName"), phone: $("#fPhone"), profile: $("#fProfile"), kind: $("#fKind"), raw: $("#raw"), out: $("#out") };
+  let suffixIdx = 0;
+
+  // Rótulos aceitos (tolerante a acentos, emojis, maiúsculas e separadores variados)
+  const LABELS = {
+    usuario: ["usu[aá]rio", "user(?:name)?", "login", "usr"],
+    senha: ["senha", "pass(?:word)?", "pwd", "pw"],
+    servidor: ["servidor", "server", "host", "dns", "portal", "url"],
+    link: ["link", "acesso", "m3u", "lista", "playlist"]
+  };
+  const SEP = "\\s*(?:[:=\\-–—>➜→⇒»|]+\\s*)?";
+
+  function extract(text) {
+    const res = { usuario: "", senha: "", servidor: "", link: "" };
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+    // 1) Linha a linha: "Rótulo: valor" (ignorando emojis/bullets/asteriscos no início)
+    for (const line of lines) {
+      const clean = line.replace(/^[^\p{L}\p{N}]+/u, "").replace(/\*/g, "");
+      for (const [field, alts] of Object.entries(LABELS)) {
+        if (res[field]) continue;
+        const re = new RegExp(`^(?:${alts.join("|")})\\b${SEP}(.+)$`, "iu");
+        const m = clean.match(re);
+        if (m) {
+          let v = m[1].trim();
+          if (field === "link") {
+            v = v.match(/https?:\/\/\S+/i)?.[0] || "";           // link precisa ser URL
+          } else if (field === "servidor") {
+            v = v.match(/https?:\/\/\S+/i)?.[0] || v.split(/\s+/)[0];
+            if (!/[.:]/.test(v)) v = "";                          // precisa parecer um host
+          } else {
+            v = v.split(/\s+/)[0];                                // usuário/senha: primeiro token
+          }
+          if (!v) continue;
+          res[field] = v.replace(/[.,;]+$/, "");
+          break;
+        }
+      }
+    }
+
+    // 2) Parâmetros dentro de URLs (ex.: ...?username=x&password=y)
+    const urls = text.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+    for (const u of urls) {
+      try {
+        const url = new URL(u);
+        const q = url.searchParams;
+        res.usuario ||= q.get("username") || q.get("user") || q.get("u") || "";
+        res.senha ||= q.get("password") || q.get("pass") || q.get("p") || "";
+        if (!res.servidor) res.servidor = url.origin;
+      } catch {}
+    }
+    // 3) Link: primeira URL que não seja exatamente o servidor
+    if (!res.link) res.link = urls.find((u) => u.replace(/\/+$/, "") !== res.servidor.replace(/\/+$/, "")) || "";
+    // Servidor sem barra final
+    res.servidor = res.servidor.replace(/\/+$/, "");
+    return res;
+  }
+
+  function setField(el, val, key) {
+    const tag = $(`[data-st="${key}"]`);
+    if (val) {
+      el.value = val; el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+      tag.className = "tag ok"; tag.textContent = "detectado";
+    } else {
+      tag.className = "tag warn"; tag.textContent = "revisar";
+    }
+  }
+  function runExtract() {
+    const t = F.raw.value;
+    if (!t.trim()) return;
+    const r = extract(t);
+    setField(F.user, r.usuario, "usuario");
+    setField(F.pass, r.senha, "senha");
+    setField(F.server, r.servidor, "servidor");
+    setField(F.link, r.link, "link");
+    buildMessage();
+  }
+  let extractTimer = 0;
+  F.raw.addEventListener("input", () => { clearTimeout(extractTimer); extractTimer = setTimeout(runExtract, 250); });
+
+  $("#pasteBtn").addEventListener("click", async () => {
+    try { F.raw.value = await navigator.clipboard.readText(); runExtract(); }
+    catch { toast("Permita o acesso à área de transferência ou cole com Ctrl+V."); F.raw.focus(); }
+  });
+  $("#clearBtn").addEventListener("click", () => {
+    [F.raw, F.user, F.pass, F.server, F.link, F.name, F.phone].forEach((el) => (el.value = ""));
+    $$("[data-st]").forEach((t) => { t.className = "tag off"; t.textContent = "—"; });
+    buildMessage(); F.raw.focus();
+  });
+
+  // Alternador de sufixos
+  function renderSuffixSeg() {
+    $("#suffixSeg").innerHTML = CONFIG.SUFIXOS.map((s, i) => `<button type="button" aria-pressed="${i === suffixIdx}" data-i="${i}" title="${esc(s.valor)}">${esc(s.rotulo)}</button>`).join("");
+    $$("#suffixSeg button").forEach((b) => b.addEventListener("click", () => { suffixIdx = +b.dataset.i; applySuffix(); renderSuffixSeg(); }));
+  }
+  function applySuffix() {
+    const srv = F.server.value.trim().replace(/\/+$/, "");
+    if (!srv) { toast("Preencha o servidor primeiro."); return; }
+    const suf = CONFIG.SUFIXOS[suffixIdx].valor
+      .replace(/\{usuario\}/g, encodeURIComponent(F.user.value.trim()))
+      .replace(/\{senha\}/g, encodeURIComponent(F.pass.value.trim()));
+    F.link.value = srv + suf;
+    F.link.classList.remove("flash"); void F.link.offsetWidth; F.link.classList.add("flash");
+    const tag = $('[data-st="link"]'); tag.className = "tag ok"; tag.textContent = `sufixo ${CONFIG.SUFIXOS[suffixIdx].rotulo}`;
+    buildMessage();
+  }
+
+  function buildMessage() {
+    const p = CONFIG.PERFIS[F.profile.value];
+    const kind = F.kind.value;
+    const T = CONFIG.TEXTOS;
+    const data = { usuario: F.user.value.trim(), senha: F.pass.value.trim(), servidor: F.server.value.trim(), link: F.link.value.trim() };
+    const fill = (s) => s.replace(/\{(usuario|senha|servidor|link)\}/g, (_, k) => data[k] || `[${k}]`);
+
+    const bloco = p.campos.map((c) => `${T.rotulos[c]}: ${data[c] ? (c === "link" ? data[c] : `*${data[c]}*`) : `[${c}]`}`).join("\n");
+    const passos = p.passos.map((s, i) => `${i + 1}. ${fill(s)}`).join("\n");
+
+    F.out.value = [
+      T.saudacao(F.name.value.trim().split(" ")[0]),
+      "",
+      T.intro[kind],
+      "",
+      bloco,
+      "",
+      T.tituloPassos(p.nome),
+      passos,
+      "",
+      T.fechamento[kind]
+    ].join("\n");
+    updateWaBtn();
+    saveFmtPrefs();
+  }
+  function updateWaBtn() { $("#waBtn").href = wa(normPhone(F.phone.value), F.out.value); }
+
+  [F.user, F.pass, F.server, F.link, F.name, F.profile, F.kind].forEach((el) => el.addEventListener("input", buildMessage));
+  F.phone.addEventListener("input", updateWaBtn);
+  F.out.addEventListener("input", updateWaBtn);
+
+  $("#copyBtn").addEventListener("click", async () => {
+    const btn = $("#copyBtn"), label = $("span", btn);
+    if (await copyText(F.out.value)) {
+      btn.classList.add("ok"); label.textContent = "Copiado ✓";
+      setTimeout(() => { btn.classList.remove("ok"); label.textContent = "Copiar Mensagem"; }, 1800);
+    } else toast("Não foi possível copiar.");
+  });
+
+  // Leva o cliente para a aba de controle com os dados pré-preenchidos
+  $("#toCrmBtn").addEventListener("click", () => {
+    selectTab("crm");
+    resetForm();
+    $("#cName").value = F.name.value.trim();
+    $("#cPhone").value = F.phone.value.trim();
+    $("#cDevice").value = F.profile.value;
+    const dias = F.kind.value === "teste" ? 1 : 30;
+    $("#cDue").value = toISO(addDays(today(), dias));
+    $("#cNote").value = F.kind.value === "teste" ? "Teste" : "";
+    $("#cName").focus();
+    toast(F.kind.value === "teste" ? "Vencimento sugerido: amanhã (teste). Ajuste se precisar." : "Confira os dados e clique em Adicionar.");
+  });
+
+  // Lembra o último perfil/tipo usados
+  function saveFmtPrefs() { store.set(KEYS.fmt, { profile: F.profile.value, kind: F.kind.value, suffixIdx }); }
+
+  /* =================================================================
+     ABA 2 — MINI-CRM (localStorage)
+     ================================================================= */
+  let clients = [];
+  let filter = "all";
+  const getCfg = () => {
+    const c = store.get(KEYS.cfg, null) || {};
+    const d = CONFIG.COBRANCA_PADRAO;
+    return { pix: c.pix ?? d.pix, recebedor: c.recebedor ?? d.recebedor, precos: { ...d.precos, ...(c.precos || {}) } };
+  };
+  const saveClients = () => store.set(KEYS.clients, clients);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function statusOf(c) {
+    const d = daysUntil(c.vencimento);
+    if (d < 0) return { key: "vencido", label: "Vencido", cls: "bad", d };
+    if (d === 0) return { key: "hoje", label: "Vence Hoje", cls: "warn", d };
+    return { key: "ativo", label: "Ativo", cls: "ok", d };
+  }
+  function whenText(d) {
+    if (d < 0) return `há ${-d} dia${d < -1 ? "s" : ""}`;
+    if (d === 0) return "hoje";
+    if (d === 1) return "amanhã";
+    return `em ${d} dias`;
+  }
+
+  function renderStats() {
+    const s = { ativo: 0, hoje: 0, vencido: 0, semana: 0 };
+    clients.forEach((c) => { const st = statusOf(c); s[st.key]++; if (st.d >= 0 && st.d <= 7) s.semana++; });
+    const items = [
+      { f: "all", n: clients.length, l: "Clientes", cls: "" },
+      { f: "hoje", n: s.hoje, l: "Vencem hoje", cls: s.hoje ? "warn" : "" },
+      { f: "vencido", n: s.vencido, l: "Vencidos", cls: s.vencido ? "bad" : "" },
+      { f: "semana", n: s.semana, l: "Próximos 7 dias", cls: "" }
+    ];
+    $("#stats").innerHTML = items.map((i) => `<button class="stat ${i.cls} ${filter === i.f ? "active" : ""}" data-f="${i.f}"><b>${i.n}</b><span>${i.l}</span></button>`).join("");
+    $$("#stats .stat").forEach((b) => b.addEventListener("click", () => { filter = filter === b.dataset.f ? "all" : b.dataset.f; renderCRM(); }));
+    const due = s.hoje + s.vencido;
+    $("#dueCount").textContent = due;
+    $("#dueCount").classList.toggle("hidden", !due);
+    requestAnimationFrame(moveIndicator);
+  }
+
+  function renderList() {
+    const q = $("#search").value.trim().toLowerCase();
+    const list = clients
+      .map((c) => ({ c, st: statusOf(c) }))
+      .filter(({ c, st }) => {
+        if (filter === "hoje" && st.key !== "hoje") return false;
+        if (filter === "vencido" && st.key !== "vencido") return false;
+        if (filter === "semana" && !(st.d >= 0 && st.d <= 7)) return false;
+        if (!q) return true;
+        const dev = CONFIG.PERFIS[c.dispositivo]?.nome || c.dispositivo || "";
+        return [c.nome, c.whatsapp, fmtPhone(c.whatsapp), dev, c.obs].join(" ").toLowerCase().includes(q);
+      })
+      .sort((a, b) => a.c.vencimento.localeCompare(b.c.vencimento));
+
+    if (!list.length) {
+      $("#list").innerHTML = `<div class="empty">${clients.length ? "Nenhum cliente encontrado com esse filtro." : "Nenhum cliente cadastrado ainda.<br>Adicione o primeiro pelo formulário ao lado."}</div>`;
+      return;
+    }
+    $("#list").innerHTML = list.map(({ c, st }, i) => `
+      <div class="client" style="animation-delay:${Math.min(i, 12) * 25}ms">
+        <div style="min-width:0">
+          <div class="name">${esc(c.nome)}</div>
+          <div class="meta">
+            <span>${esc(fmtPhone(c.whatsapp))}</span>
+            <span>${esc(CONFIG.PERFIS[c.dispositivo]?.nome || c.dispositivo || "—")}</span>
+            <span>${esc(CONFIG.PLANOS[c.plano]?.nome || "Mensal")}</span>
+            ${c.obs ? `<span>· ${esc(c.obs)}</span>` : ""}
+          </div>
+        </div>
+        <div class="when">
+          <span class="tag ${st.cls}">${st.label}</span>
+          <small>${dateBR(c.vencimento)} · ${whenText(st.d)}</small>
+        </div>
+        <div class="acts">
+          <a class="btn btn-ghost btn-sm" href="${reminderLink(c)}" target="_blank" rel="noopener noreferrer" title="Abrir WhatsApp com lembrete">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/></svg>
+            Lembrar Renovação
+          </a>
+          <button class="btn btn-ghost btn-sm" data-act="renew" data-id="${c.id}" title="Pagamento recebido: renova pelo período do plano">Renovar</button>
+          <button class="btn btn-ghost btn-sm icon-only" data-act="edit" data-id="${c.id}" title="Editar" aria-label="Editar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+          </button>
+          <button class="btn btn-ghost btn-sm icon-only" data-act="del" data-id="${c.id}" title="Remover" aria-label="Remover">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+          </button>
+        </div>
+      </div>`).join("");
+  }
+
+  function reminderLink(c) {
+    const cfg = getCfg();
+    const st = statusOf(c);
+    const ctx = { nome: c.nome.split(" ")[0], plano: CONFIG.PLANOS[c.plano]?.nome || "Mensal", dataBR: dateBR(c.vencimento), valor: cfg.precos[c.plano || "mensal"] };
+    if (ctx.valor && /X/i.test(ctx.valor)) ctx.valor = ""; // não envia valor-modelo "R$ XX,XX"
+    const L = CONFIG.TEXTOS.lembrete;
+    const head = st.d > 0 ? L.antes(ctx, st.d) : st.d === 0 ? L.hoje(ctx) : L.vencido(ctx, -st.d);
+    return wa(c.whatsapp, `${head}\n\n${L.pagamento(ctx, cfg)}`);
+  }
+
+  function renderBackupNote() {
+    const last = store.get(KEYS.backup, null);
+    const el = $("#backupNote");
+    if (!clients.length) { el.className = "backup-note"; el.textContent = "Sem clientes para salvar ainda."; return; }
+    const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+    const old = days === null || days >= 7;
+    el.className = `backup-note ${old ? "warn" : ""}`;
+    el.textContent = days === null ? "Você ainda não fez nenhum backup. Exporte agora: os dados existem só neste navegador."
+      : days === 0 ? "Último backup: hoje ✓" : `Último backup: há ${days} dia${days > 1 ? "s" : ""}${old ? ". Recomendo exportar de novo." : ""}`;
+  }
+
+  function renderCRM() { renderStats(); renderList(); renderBackupNote(); }
+
+  // Ações da lista (delegação)
+  $("#list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const idx = clients.findIndex((c) => c.id === b.dataset.id); if (idx < 0) return;
+    const c = clients[idx];
+    const snapshot = JSON.parse(JSON.stringify(clients));
+    const undo = () => { clients = snapshot; saveClients(); renderCRM(); };
+
+    if (b.dataset.act === "renew") {
+      const dias = CONFIG.PLANOS[c.plano]?.dias || 30;
+      // Renova a partir do vencimento atual; se já venceu, a partir de hoje
+      const base = fromISO(c.vencimento) < today() ? today() : fromISO(c.vencimento);
+      c.vencimento = toISO(addDays(base, dias));
+      saveClients(); renderCRM();
+      toast(`${c.nome}: renovado até ${dateBR(c.vencimento)}`, undo);
+    }
+    if (b.dataset.act === "del") {
+      clients.splice(idx, 1); saveClients(); renderCRM();
+      toast(`${c.nome} removido`, undo);
+    }
+    if (b.dataset.act === "edit") {
+      $("#cId").value = c.id; $("#cName").value = c.nome; $("#cPhone").value = fmtPhone(c.whatsapp);
+      $("#cDevice").value = c.dispositivo; $("#cPlan").value = c.plano || "mensal"; $("#cDue").value = c.vencimento; $("#cNote").value = c.obs || "";
+      $("#formTitle").textContent = "Editar cliente"; $("#cSave").textContent = "Salvar alterações"; $("#cCancel").classList.remove("hidden");
+      $("#cName").focus(); window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+
+  function resetForm() {
+    $("#cForm").reset(); $("#cId").value = "";
+    $("#cDue").value = toISO(addDays(today(), 30));
+    $("#formTitle").textContent = "Novo cliente"; $("#cSave").textContent = "Adicionar"; $("#cCancel").classList.add("hidden");
+  }
+  $("#cCancel").addEventListener("click", resetForm);
+  $("#due30").addEventListener("click", () => { $("#cDue").value = toISO(addDays(today(), CONFIG.PLANOS[$("#cPlan").value]?.dias || 30)); });
+  $("#cPlan").addEventListener("change", () => { if (!$("#cId").value) $("#cDue").value = toISO(addDays(today(), CONFIG.PLANOS[$("#cPlan").value]?.dias || 30)); });
+
+  $("#cForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const phone = normPhone($("#cPhone").value);
+    if (phone.length < 12) { toast("WhatsApp inválido: use DDD + número."); $("#cPhone").focus(); return; }
+    const data = { nome: $("#cName").value.trim(), whatsapp: phone, dispositivo: $("#cDevice").value, plano: $("#cPlan").value, vencimento: $("#cDue").value, obs: $("#cNote").value.trim() };
+    const id = $("#cId").value;
+    if (id) {
+      const c = clients.find((x) => x.id === id); Object.assign(c, data);
+      toast("Cliente atualizado");
+    } else {
+      if (clients.some((c) => c.whatsapp === phone) && !confirm("Já existe um cliente com esse WhatsApp. Adicionar mesmo assim?")) return;
+      clients.push({ id: uid(), criadoEm: new Date().toISOString(), ...data });
+      toast("Cliente adicionado");
+    }
+    saveClients(); resetForm(); renderCRM();
+  });
+  $("#search").addEventListener("input", renderList);
+
+  // Configurações de cobrança (salvas automaticamente)
+  function loadSettings() {
+    const c = getCfg();
+    $("#sPix").value = c.pix; $("#sPixName").value = c.recebedor;
+    $("#sPriceM").value = c.precos.mensal; $("#sPriceT").value = c.precos.trimestral; $("#sPriceS").value = c.precos.semestral;
+  }
+  ["#sPix", "#sPixName", "#sPriceM", "#sPriceT", "#sPriceS"].forEach((s) => $(s).addEventListener("input", () => {
+    store.set(KEYS.cfg, { pix: $("#sPix").value.trim(), recebedor: $("#sPixName").value.trim(), precos: { mensal: $("#sPriceM").value.trim(), trimestral: $("#sPriceT").value.trim(), semestral: $("#sPriceS").value.trim() } });
+    renderList();
+  }));
+
+  // Backup: exportar / importar
+  $("#exportBtn").addEventListener("click", () => {
+    const payload = { app: "MeneviTV-operador", versao: 1, exportadoEm: new Date().toISOString(), clientes: clients, config: store.get(KEYS.cfg, null) };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `menevitv-backup-${toISO(new Date())}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+    store.set(KEYS.backup, Date.now()); renderBackupNote();
+    toast("Backup exportado");
+  });
+  $("#importFile").addEventListener("change", async (e) => {
+    const file = e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const list = Array.isArray(data) ? data : data.clientes;
+      if (!Array.isArray(list)) throw new Error("formato");
+      const valid = list.filter((c) => c && typeof c.nome === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.vencimento || ""))
+        .map((c) => ({ id: c.id || uid(), nome: c.nome, whatsapp: normPhone(c.whatsapp), dispositivo: c.dispositivo || "tv_a", plano: c.plano || "mensal", vencimento: c.vencimento, obs: c.obs || "", criadoEm: c.criadoEm || new Date().toISOString() }));
+      if (!valid.length) throw new Error("vazio");
+      const replace = confirm(`${valid.length} cliente(s) encontrados no arquivo.\n\nOK = SUBSTITUIR a lista atual\nCancelar = MESCLAR com a lista atual`);
+      const snapshot = JSON.parse(JSON.stringify(clients));
+      if (replace) clients = valid;
+      else { const map = new Map(clients.map((c) => [c.id, c])); valid.forEach((c) => map.set(c.id, c)); clients = [...map.values()]; }
+      if (data.config) { store.set(KEYS.cfg, data.config); loadSettings(); }
+      saveClients(); renderCRM();
+      toast(`Importação concluída (${valid.length})`, () => { clients = snapshot; saveClients(); renderCRM(); });
+    } catch { toast("Arquivo inválido. Use um backup exportado por esta página."); }
+  });
+
+  /* =================================================================
+     INICIALIZAÇÃO
+     ================================================================= */
+  let started = false;
+  function initApp() {
+    if (started) return; started = true;
+    resetIdle();
+    const opts = Object.entries(CONFIG.PERFIS).map(([k, p]) => `<option value="${k}">${esc(p.nome)}</option>`).join("");
+    F.profile.innerHTML = opts; $("#cDevice").innerHTML = opts;
+    $("#cPlan").innerHTML = Object.entries(CONFIG.PLANOS).map(([k, p]) => `<option value="${k}">${esc(p.nome)}</option>`).join("");
+
+    const prefs = store.get(KEYS.fmt, {});
+    if (prefs.profile && CONFIG.PERFIS[prefs.profile]) F.profile.value = prefs.profile;
+    if (prefs.kind) F.kind.value = prefs.kind;
+    if (Number.isInteger(prefs.suffixIdx) && CONFIG.SUFIXOS[prefs.suffixIdx]) suffixIdx = prefs.suffixIdx;
+    renderSuffixSeg();
+
+    clients = store.get(KEYS.clients, []);
+    loadSettings(); resetForm(); buildMessage(); renderStats();
+    selectTab(sessionStorage.getItem("mtv_tab") || "fmt");
+    // Recalcula status à meia-noite se a página ficar aberta
+    setInterval(renderCRM, 60 * 60 * 1000);
+  }
+
+  setupLockScreen();
+  </script>
+</body>
+</html>

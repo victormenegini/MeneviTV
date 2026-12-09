@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MeneviTV — Entretenimento organizado em todas as telas</title>
+  <meta name="description" content="MeneviTV: entretenimento multi-tela com reprodução adaptável, compatível com Smart TVs, computadores e smartphones. Solicite um acesso teste." />
+  <meta name="theme-color" content="#090C0B" />
+  <meta property="og:title" content="MeneviTV" />
+  <meta property="og:description" content="Todo o seu entretenimento organizado em um só lugar." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111614'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2322C55E'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================
+       TOKENS DE DESIGN
+       ========================================================= */
+    :root {
+      --bg: #090C0B;
+      --surface: #111614;
+      --surface-2: #151B18;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent: #22C55E;
+      --accent-soft: rgba(34, 197, 94, 0.12);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);      /* saída orgânica */
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --maxw: 1120px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    /* Gradiente radial difuso no topo */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        radial-gradient(60% 45% at 50% -8%, rgba(34, 197, 94, 0.14), transparent 70%),
+        radial-gradient(40% 30% at 85% 0%, rgba(34, 197, 94, 0.05), transparent 70%);
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+    ::selection { background: rgba(34, 197, 94, 0.3); }
+
+    .container { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+    section { padding: 96px 0; scroll-margin-top: 80px; }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.8rem; font-weight: 500; letter-spacing: 0.02em;
+      color: var(--muted);
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(17, 22, 20, 0.6);
+    }
+    .section-head { max-width: 620px; margin-bottom: 48px; }
+    .section-head h2 {
+      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      line-height: 1.15; letter-spacing: -0.03em; font-weight: 600;
+      margin: 16px 0 12px;
+    }
+    .section-head p { color: var(--muted); font-size: 1.05rem; }
+
+    /* =========================================================
+       BOTÕES
+       ========================================================= */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      height: 48px; padding: 0 22px;
+      border-radius: 999px;
+      font-weight: 600; font-size: 0.95rem;
+      transition: transform 0.35s var(--ease), background 0.35s var(--ease),
+                  border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--accent); color: #04140A;
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4), 0 8px 24px -8px rgba(34, 197, 94, 0.5);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15), 0 12px 32px -8px rgba(34, 197, 94, 0.6); }
+    .btn-ghost {
+      border: 1px solid var(--border-strong);
+      background: rgba(17, 22, 20, 0.5);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .btn-ghost:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.24); background: rgba(21, 27, 24, 0.8); }
+    .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .btn .arrow { transition: transform 0.35s var(--ease); }
+    .btn:hover .arrow { transform: translateX(3px); }
+
+    /* =========================================================
+       NAVBAR FLUTUANTE
+       ========================================================= */
+    .nav-wrap {
+      position: fixed; top: 14px; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: center; padding: 0 14px;
+      transition: transform 0.5s var(--ease);
+    }
+    .nav {
+      width: 100%; max-width: 920px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      height: 58px; padding: 0 10px 0 20px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(13, 17, 15, 0.55);
+      backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+      transition: background 0.4s var(--ease), border-color 0.4s var(--ease), box-shadow 0.4s var(--ease);
+    }
+    .nav.scrolled { background: rgba(13, 17, 15, 0.82); border-color: var(--border-strong); box-shadow: 0 10px 40px -12px rgba(0,0,0,0.6); }
+    .logo { font-weight: 600; letter-spacing: -0.02em; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+    .logo-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .logo span { color: var(--muted); font-weight: 500; }
+    .nav-links { display: none; gap: 4px; }
+    .nav-links a {
+      font-size: 0.9rem; color: var(--muted);
+      padding: 8px 14px; border-radius: 999px;
+      transition: color 0.25s var(--ease), background 0.25s var(--ease);
+    }
+    .nav-links a:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .nav-cta {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 40px; padding: 0 16px;
+      border-radius: 999px;
+      font-size: 0.875rem; font-weight: 500;
+      border: 1px solid var(--border-strong);
+      transition: border-color 0.3s var(--ease), background 0.3s var(--ease);
+    }
+    .nav-cta:hover { border-color: rgba(34,197,94,0.5); background: var(--accent-soft); }
+    @media (min-width: 820px) { .nav-links { display: flex; } }
+
+    /* Indicador pulsante de online */
+    .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .pulse::after {
+      content: ""; position: absolute; inset: 0; border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2.2s var(--ease) infinite;
+    }
+    @keyframes pulse { 0% { transform: scale(1); opacity: 0.7; } 80%, 100% { transform: scale(2.8); opacity: 0; } }
+
+    /* =========================================================
+       HERO
+       ========================================================= */
+    .hero { padding: 168px 0 72px; text-align: center; }
+    .hero h1 {
+      font-size: clamp(2.25rem, 7vw, 4.25rem);
+      line-height: 1.04; letter-spacing: -0.045em; font-weight: 600;
+      max-width: 860px; margin: 24px auto 20px;
+    }
+    .hero h1 .soft {
+      background: linear-gradient(180deg, #F8FAFC 20%, #94A3B8 120%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p.lead { color: var(--muted); font-size: clamp(1rem, 2.2vw, 1.15rem); max-width: 560px; margin: 0 auto 36px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .hero-actions .btn { width: 100%; max-width: 320px; }
+    @media (min-width: 560px) { .hero-actions .btn { width: auto; } }
+
+    /* Faixa de telas do hero */
+    .screens {
+      margin: 72px auto 0; max-width: 760px;
+      display: flex; align-items: flex-end; justify-content: center; gap: 14px;
+      perspective: 1200px;
+    }
+    .screen {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(21,27,24,0.9), rgba(13,17,15,0.9));
+      border-radius: 14px;
+      position: relative; overflow: hidden;
+    }
+    .screen::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(115deg, transparent 30%, rgba(34,197,94,0.08) 50%, transparent 70%);
+      transform: translateX(-100%);
+      animation: sheen 6s var(--ease) infinite;
+    }
+    .screen.tv { width: 58%; aspect-ratio: 16/9.5; }
+    .screen.laptop { width: 26%; aspect-ratio: 16/11; display: none; }
+    .screen.phone { width: 14%; min-width: 64px; aspect-ratio: 9/18; border-radius: 16px; }
+    @media (min-width: 560px) { .screen.laptop { display: block; } }
+    .screen .bar { position: absolute; left: 10%; right: 10%; bottom: 12%; height: 3px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .screen .bar i { position: absolute; inset: 0; width: 38%; background: var(--accent); border-radius: 3px; animation: progress 9s linear infinite; }
+    .screen .glow { position: absolute; width: 60%; height: 60%; left: 20%; top: 14%; background: radial-gradient(circle, rgba(34,197,94,0.18), transparent 70%); filter: blur(10px); }
+    @keyframes sheen { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+    @keyframes progress { from { width: 8%; } to { width: 92%; } }
+
+    /* =========================================================
+       CARTÕES + SPOTLIGHT (brilho na borda seguindo o ponteiro)
+       ========================================================= */
+    .card {
+      position: relative;
+      background: rgba(17, 22, 20, 0.72);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .spot::before, .spot::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      opacity: 0; transition: opacity 0.5s var(--ease);
+    }
+    /* Borda iluminada */
+    .spot::before {
+      padding: 1px;
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(34, 197, 94, 0.55), transparent 45%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      z-index: 2;
+    }
+    /* Luz interna suave */
+    .spot::after {
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(34, 197, 94, 0.06), transparent 50%);
+      z-index: -1;
+    }
+    .spotlight-zone:hover .spot::before, .spotlight-zone:hover .spot::after { opacity: 1; }
+
+    /* =========================================================
+       BENTO GRID
+       ========================================================= */
+    .bento { display: grid; gap: 14px; grid-template-columns: 1fr; }
+    @media (min-width: 760px) {
+      .bento { grid-template-columns: repeat(6, 1fr); grid-auto-rows: minmax(220px, auto); }
+      .b-hd { grid-column: span 4; grid-row: span 2; }
+      .b-tv { grid-column: span 2; grid-row: span 2; }
+      .b-multi { grid-column: span 3; }
+      .b-support { grid-column: span 3; }
+    }
+    .card h3 { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 0.95rem; }
+    .icon-box {
+      width: 40px; height: 40px; border-radius: 11px;
+      display: grid; place-items: center;
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid rgba(34,197,94,0.2);
+      margin-bottom: 18px;
+    }
+    .icon-box svg { width: 20px; height: 20px; }
+
+    /* Visual: qualidade adaptável */
+    .adaptive { margin-top: 32px; display: flex; flex-direction: column; gap: 14px; }
+    .quality-row { display: flex; align-items: center; gap: 14px; font-size: 0.8rem; color: var(--muted); }
+    .quality-row b { width: 56px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+    .q-track { flex: 1; height: 6px; border-radius: 6px; background: rgba(255,255,255,0.05); overflow: hidden; }
+    .q-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, rgba(34,197,94,0.35), var(--accent)); transform-origin: left; transform: scaleX(0); transition: transform 1.4s var(--ease); }
+    .in .q-fill { transform: scaleX(var(--w)); }
+    .signal { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin-top: 26px; }
+    .signal i { flex: 1; border-radius: 3px 3px 0 0; background: rgba(34,197,94,0.25); animation: eq 2.4s var(--ease) infinite; }
+    .signal i:nth-child(odd) { background: rgba(34,197,94,0.45); }
+    @keyframes eq { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+
+    /* Chips de marcas */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .chip {
+      font-size: 0.82rem; padding: 7px 12px; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--text);
+      background: rgba(255,255,255,0.02);
+      transition: border-color 0.3s var(--ease), background 0.3s var(--ease);
+    }
+    .chip:hover { border-color: rgba(34,197,94,0.4); background: var(--accent-soft); }
+
+    .support-line { display: flex; align-items: center; gap: 10px; margin-top: 22px; font-size: 0.85rem; color: var(--muted); }
+
+    /* =========================================================
+       DISPOSITIVOS
+       ========================================================= */
+    .devices { display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr); }
+    @media (min-width: 760px) { .devices { grid-template-columns: repeat(4, 1fr); } }
+    .device { padding: 24px; text-align: left; }
+    .device svg { width: 30px; height: 30px; color: var(--text); opacity: 0.9; margin-bottom: 18px; }
+    .device h4 { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+    .device p { font-size: 0.85rem; color: var(--muted); }
+
+    /* =========================================================
+       PLANOS
+       ========================================================= */
+    .plans { display: grid; gap: 14px; grid-template-columns: 1fr; }
+    @media (min-width: 860px) { .plans { grid-template-columns: repeat(3, 1fr); align-items: stretch; } }
+    .plan { display: flex; flex-direction: column; padding: 32px 28px; }
+    .plan.featured { border-color: rgba(34,197,94,0.35); background: linear-gradient(180deg, rgba(34,197,94,0.07), rgba(17,22,20,0.72) 45%); }
+    .plan-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .plan-name { font-weight: 600; font-size: 1rem; }
+    .badge { font-size: 0.72rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(34,197,94,0.25); padding: 4px 10px; border-radius: 999px; }
+    .price { font-size: 2.5rem; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+    .price small { font-size: 0.95rem; color: var(--muted); font-weight: 500; letter-spacing: 0; margin-left: 4px; }
+    .plan-note { color: var(--muted); font-size: 0.85rem; margin: 10px 0 24px; min-height: 1.4em; }
+    .plan ul { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; flex: 1; }
+    .plan li { display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; color: #CBD5E1; }
+    .plan li svg { width: 18px; height: 18px; color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+    .plan .btn { width: 100%; }
+    .plans-foot { text-align: center; color: var(--muted); font-size: 0.88rem; margin-top: 28px; }
+    .plans-foot a { color: var(--text); border-bottom: 1px solid var(--border-strong); transition: border-color 0.3s; }
+    .plans-foot a:hover { border-color: var(--accent); }
+
+    /* =========================================================
+       FAQ (acordeão animado com grid-template-rows)
+       ========================================================= */
+    .faq { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .faq-item { border: 1px solid var(--border); border-radius: var(--radius-sm); background: rgba(17,22,20,0.6); transition: border-color 0.4s var(--ease), background 0.4s var(--ease); }
+    .faq-item.open { border-color: var(--border-strong); background: rgba(17,22,20,0.95); }
+    .faq-q { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 22px; text-align: left; font-weight: 500; font-size: 0.98rem; }
+    .faq-icon { position: relative; width: 14px; height: 14px; flex-shrink: 0; }
+    .faq-icon::before, .faq-icon::after { content: ""; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; border-radius: 2px; background: var(--muted); transition: transform 0.45s var(--ease), background 0.3s; }
+    .faq-icon::after { transform: rotate(90deg); }
+    .faq-item.open .faq-icon::after { transform: rotate(0deg); }
+    .faq-item.open .faq-icon::before, .faq-item.open .faq-icon::after { background: var(--accent); }
+    .faq-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s var(--ease); }
+    .faq-item.open .faq-a { grid-template-rows: 1fr; }
+    .faq-a > div { overflow: hidden; }
+    .faq-a p { padding: 0 22px 22px; color: var(--muted); font-size: 0.94rem; opacity: 0; transform: translateY(-6px); transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); }
+    .faq-item.open .faq-a p { opacity: 1; transform: none; transition-delay: 0.08s; }
+
+    /* =========================================================
+       CTA FINAL + RODAPÉ
+       ========================================================= */
+    .final { text-align: center; padding: 64px 28px; }
+    .final h2 { font-size: clamp(1.6rem, 4vw, 2.25rem); letter-spacing: -0.03em; font-weight: 600; margin-bottom: 12px; }
+    .final p { margin: 0 auto 28px; max-width: 460px; }
+    footer { border-top: 1px solid var(--border); padding: 40px 0 120px; margin-top: 40px; }
+    .foot { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; justify-content: space-between; font-size: 0.875rem; color: var(--muted); }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 20px; }
+    .foot-links a:hover { color: var(--text); }
+    @media (min-width: 760px) { .foot { flex-direction: row; align-items: center; } footer { padding-bottom: 48px; } }
+
+    /* =========================================================
+       ANIMAÇÕES DE ENTRADA (fade-up escalonado)
+       ========================================================= */
+    .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* =========================================================
+       WIDGET DE CHAT
+       ========================================================= */
+    .chat-fab {
+      position: fixed; right: 18px; bottom: 18px; z-index: 60;
+      display: flex; align-items: center; gap: 10px;
+      height: 54px; padding: 0 20px 0 16px;
+      border-radius: 999px;
+      background: rgba(17, 22, 20, 0.85);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 40px -12px rgba(0,0,0,0.7);
+      font-weight: 500; font-size: 0.92rem;
+      transition: transform 0.45s var(--ease-spring), opacity 0.3s var(--ease), border-color 0.3s;
+    }
+    .chat-fab:hover { transform: translateY(-3px); border-color: rgba(34,197,94,0.45); }
+    .chat-fab.hidden { transform: scale(0.8) translateY(10px); opacity: 0; pointer-events: none; }
+    .chat-fab svg { width: 20px; height: 20px; color: var(--accent); }
+
+    .chat {
+      position: fixed; z-index: 70;
+      right: 0; bottom: 0; left: 0;
+      height: min(640px, 88dvh);
+      display: flex; flex-direction: column;
+      background: rgba(13, 17, 15, 0.94);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px 22px 0 0;
+      backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+      box-shadow: 0 30px 80px -20px rgba(0,0,0,0.8);
+      transform-origin: bottom right;
+      transform: translateY(24px) scale(0.96);
+      opacity: 0; pointer-events: none;
+      transition: transform 0.5s var(--ease), opacity 0.35s var(--ease);
+    }
+    .chat.open { transform: none; opacity: 1; pointer-events: auto; }
+    @media (min-width: 560px) {
+      .chat { left: auto; right: 18px; bottom: 18px; width: 390px; border-radius: 22px; }
+    }
+    .chat-head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px 18px; border-bottom: 1px solid var(--border); }
+    .avatar { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); border: 1px solid rgba(34,197,94,0.25); color: var(--accent); font-weight: 700; font-size: 0.9rem; }
+    .chat-title { flex: 1; min-width: 0; }
+    .chat-title strong { display: block; font-size: 0.95rem; font-weight: 600; }
+    .chat-status { display: flex; align-items: center; gap: 7px; font-size: 0.78rem; color: var(--muted); }
+    .icon-btn { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); transition: background 0.25s, color 0.25s; }
+    .icon-btn:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+    .icon-btn svg { width: 18px; height: 18px; }
+
+    .chat-body { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; overscroll-behavior: contain; }
+    .chat-body::-webkit-scrollbar { width: 6px; }
+    .chat-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 6px; }
+    .msg { max-width: 86%; padding: 11px 14px; border-radius: 16px; font-size: 0.92rem; line-height: 1.55; word-wrap: break-word; animation: msgIn 0.45s var(--ease) both; }
+    .msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); border-bottom-left-radius: 6px; }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #04140A; font-weight: 500; border-bottom-right-radius: 6px; }
+    .msg a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+    .msg.user a { color: #04140A; }
+    @keyframes msgIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+    .typing { align-self: flex-start; display: flex; flex-direction: column; gap: 8px; animation: msgIn 0.4s var(--ease) both; }
+    .dots { display: inline-flex; gap: 5px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; border-bottom-left-radius: 6px; width: fit-content; }
+    .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.3s var(--ease) infinite; }
+    .dots i:nth-child(2) { animation-delay: 0.16s; }
+    .dots i:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+    .wake-note { font-size: 0.78rem; color: var(--muted); max-width: 270px; padding-left: 4px; animation: msgIn 0.5s var(--ease) both; }
+
+    .suggestions { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 2px; }
+    .suggestion { font-size: 0.82rem; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text); transition: border-color 0.25s, background 0.25s, transform 0.3s var(--ease); animation: msgIn 0.5s var(--ease) both; }
+    .suggestion:hover { border-color: rgba(34,197,94,0.5); background: var(--accent-soft); transform: translateY(-1px); }
+
+    .wa-inline { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; align-self: flex-start; font-size: 0.85rem; font-weight: 600; padding: 9px 14px; border-radius: 999px; background: var(--accent-soft); border: 1px solid rgba(34,197,94,0.3); color: var(--accent); animation: msgIn 0.45s var(--ease) both; transition: background 0.25s; }
+    .wa-inline:hover { background: rgba(34,197,94,0.2); }
+    .wa-inline svg { width: 16px; height: 16px; }
+
+    .chat-input { display: flex; gap: 8px; align-items: flex-end; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+    .chat-input textarea {
+      flex: 1; resize: none; max-height: 120px; min-height: 44px;
+      padding: 11px 14px; border-radius: 14px;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      color: var(--text); font: inherit; font-size: 0.92rem; line-height: 1.45;
+      transition: border-color 0.25s;
+    }
+    .chat-input textarea:focus { outline: none; border-color: rgba(34,197,94,0.45); }
+    .chat-input textarea::placeholder { color: #64748B; }
+    .send { width: 44px; height: 44px; flex-shrink: 0; border-radius: 13px; background: var(--accent); color: #04140A; display: grid; place-items: center; transition: transform 0.3s var(--ease-spring), opacity 0.2s; }
+    .send:hover { transform: scale(1.05); }
+    .send:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+    .send svg { width: 18px; height: 18px; }
+    .chat-foot { text-align: center; font-size: 0.7rem; color: #64748B; padding: 0 12px 10px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <div class="nav-wrap">
+    <nav class="nav" id="nav" aria-label="Principal">
+      <a href="#topo" class="logo" aria-label="MeneviTV, início"><i class="logo-dot"></i>Menevi<span>TV</span></a>
+      <div class="nav-links">
+        <a href="#experiencia">Experiência</a>
+        <a href="#dispositivos">Dispositivos</a>
+        <a href="#planos">Planos</a>
+        <a href="#duvidas">Dúvidas</a>
+      </div>
+      <button class="nav-cta" data-open-chat><span class="pulse"></span>Assistente</button>
+    </nav>
+  </div>
+
+  <main id="topo">
+    <!-- ===================== HERO ===================== -->
+    <section class="hero">
+      <div class="container">
+        <span class="eyebrow reveal"><span class="pulse"></span>Atendimento online agora</span>
+        <h1 class="reveal" style="--i:1"><span class="soft">Todo o seu entretenimento organizado em um só lugar.</span></h1>
+        <p class="lead reveal" style="--i:2">Assista na Smart TV, no computador ou no celular, com a mesma conta e qualidade que se ajusta à sua internet.</p>
+        <div class="hero-actions reveal" style="--i:3">
+          <a class="btn btn-primary" data-wa="teste" target="_blank" rel="noopener">
+            Solicitar Acesso Teste
+            <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <button class="btn btn-ghost" data-open-chat>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+            Tirar Dúvidas com IA
+          </button>
+        </div>
+
+        <div class="screens reveal" style="--i:4" aria-hidden="true">
+          <div class="screen laptop"><div class="glow"></div><div class="bar"><i style="animation-delay:-3s"></i></div></div>
+          <div class="screen tv"><div class="glow"></div><div class="bar"><i></i></div></div>
+          <div class="screen phone"><div class="glow"></div><div class="bar"><i style="animation-delay:-6s"></i></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== EXPERIÊNCIA (BENTO) ===================== -->
+    <section id="experiencia">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow reveal">Experiência</span>
+          <h2 class="reveal" style="--i:1">Feito para funcionar bem, sem complicação.</h2>
+          <p class="reveal" style="--i:2">Uma configuração rápida e suporte de verdade sempre que precisar.</p>
+        </div>
+
+        <div class="bento spotlight-zone">
+          <article class="card spot b-hd reveal" data-adaptive>
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M7 9v4M7 11h3M10 9v4M14 9h1.5a2 2 0 010 4H14z"/></svg></div>
+            <h3>Alta definição que se adapta à sua internet</h3>
+            <p>A reprodução ajusta a qualidade automaticamente conforme a velocidade da conexão. Assim você assiste com menos travamentos, mesmo quando a rede oscila.</p>
+            <div class="adaptive">
+              <div class="quality-row"><b>Full HD</b><div class="q-track"><div class="q-fill" style="--w:.95"></div></div></div>
+              <div class="quality-row"><b>HD</b><div class="q-track"><div class="q-fill" style="--w:.7"></div></div></div>
+              <div class="quality-row"><b>SD</b><div class="q-track"><div class="q-fill" style="--w:.42"></div></div></div>
+            </div>
+            <div class="signal" aria-hidden="true">
+              <i style="animation-delay:-.2s"></i><i style="animation-delay:-.9s"></i><i style="animation-delay:-.5s"></i><i style="animation-delay:-1.4s"></i><i style="animation-delay:-.1s"></i><i style="animation-delay:-1.8s"></i><i style="animation-delay:-.7s"></i><i style="animation-delay:-1.1s"></i><i style="animation-delay:-.3s"></i><i style="animation-delay:-2s"></i><i style="animation-delay:-.6s"></i><i style="animation-delay:-1.6s"></i><i style="animation-delay:-.4s"></i><i style="animation-delay:-1.2s"></i><i style="animation-delay:-.8s"></i><i style="animation-delay:-1.9s"></i>
+            </div>
+          </article>
+
+          <article class="card spot b-tv reveal" style="--i:1">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg></div>
+            <h3>Compatível com as principais Smart TVs</h3>
+            <p>Funciona nas marcas e sistemas mais usados no Brasil. A gente te guia na instalação passo a passo.</p>
+            <div class="chips">
+              <span class="chip">LG</span><span class="chip">Samsung</span><span class="chip">Philips</span><span class="chip">Android TV</span><span class="chip">TV Box</span>
+            </div>
+          </article>
+
+          <article class="card spot b-multi reveal" style="--i:2">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6"/><rect x="17" y="8" width="5" height="12" rx="1.2"/></svg></div>
+            <h3>Computador e celular também</h3>
+            <p>Continue assistindo no notebook, no navegador ou no smartphone, onde estiver.</p>
+          </article>
+
+          <article class="card spot b-support reveal" style="--i:3">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/></svg></div>
+            <h3>Suporte técnico rápido</h3>
+            <p>Atendimento humano pelo WhatsApp e um assistente no site para as dúvidas do dia a dia.</p>
+            <div class="support-line"><span class="pulse"></span>Respostas pelo WhatsApp</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DISPOSITIVOS ===================== -->
+    <section id="dispositivos">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow reveal">Dispositivos</span>
+          <h2 class="reveal" style="--i:1">Uma conta, todas as telas.</h2>
+          <p class="reveal" style="--i:2">Não sabe se o seu aparelho é compatível? Pergunte ao assistente: ele te diz em segundos.</p>
+        </div>
+        <div class="devices spotlight-zone">
+          <div class="card spot device reveal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+            <h4>Smart TV</h4><p>LG, Samsung, Philips e Android TV</p>
+          </div>
+          <div class="card spot device reveal" style="--i:1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="14" height="10" rx="2"/><circle cx="12" cy="12" r="1.5"/><path d="M9 20h6"/></svg>
+            <h4>TV Box</h4><p>Aparelhos com Android</p>
+          </div>
+          <div class="card spot device reveal" style="--i:2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M1 20h22"/></svg>
+            <h4>Computador</h4><p>Windows, macOS ou navegador</p>
+          </div>
+          <div class="card spot device reveal" style="--i:3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+            <h4>Smartphone</h4><p>Android e iPhone</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PLANOS ===================== -->
+    <section id="planos">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow reveal">Planos</span>
+          <h2 class="reveal" style="--i:1">Simples e sem fidelidade.</h2>
+          <p class="reveal" style="--i:2">Escolha o período que faz sentido para você. Teste antes de assinar.</p>
+        </div>
+        <!-- Os cartões são gerados a partir de CONFIG.PLANOS (no script abaixo) -->
+        <div class="plans spotlight-zone" id="plans"></div>
+        <p class="plans-foot reveal">Ainda em dúvida? <a data-wa="teste" target="_blank" rel="noopener">Peça um acesso teste</a> antes de escolher.</p>
+      </div>
+    </section>
+
+    <!-- ===================== FAQ ===================== -->
+    <section id="duvidas">
+      <div class="container">
+        <div class="section-head" style="margin-left:auto;margin-right:auto;text-align:center">
+          <span class="eyebrow reveal">Dúvidas</span>
+          <h2 class="reveal" style="--i:1">Perguntas frequentes</h2>
+        </div>
+        <div class="faq" id="faq"></div>
+      </div>
+    </section>
+
+    <!-- ===================== CTA FINAL ===================== -->
+    <section style="padding-top:24px">
+      <div class="container spotlight-zone">
+        <div class="card spot final reveal">
+          <h2>Pronto para testar?</h2>
+          <p>Fale com a gente no WhatsApp e receba seu acesso teste com o passo a passo para o seu aparelho.</p>
+          <a class="btn btn-primary" data-wa="teste" target="_blank" rel="noopener">
+            Solicitar Acesso Teste
+            <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== RODAPÉ ===================== -->
+  <footer>
+    <div class="container foot">
+      <a href="#topo" class="logo"><i class="logo-dot"></i>Menevi<span>TV</span></a>
+      <div class="foot-links">
+        <a href="#planos">Planos</a>
+        <a href="#duvidas">Dúvidas</a>
+        <a data-wa="geral" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+      <span>© <span id="year"></span> MeneviTV</span>
+    </div>
+  </footer>
+
+  <!-- ===================== CHAT ===================== -->
+  <button class="chat-fab" id="chatFab" data-open-chat aria-label="Abrir assistente">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/></svg>
+    Assistente
+  </button>
+
+  <div class="chat" id="chat" role="dialog" aria-label="Assistente MeneviTV" aria-hidden="true">
+    <div class="chat-head">
+      <div class="avatar">M</div>
+      <div class="chat-title">
+        <strong>Assistente MeneviTV</strong>
+        <span class="chat-status"><span class="pulse"></span><span id="chatStatus">Online</span></span>
+      </div>
+      <a class="icon-btn" data-wa="chat" target="_blank" rel="noopener" title="Falar com atendente no WhatsApp" aria-label="Falar com atendente no WhatsApp">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1v-6h3zM3 19a2 2 0 002 2h1v-6H3z"/></svg>
+      </a>
+      <button class="icon-btn" id="chatClose" aria-label="Fechar assistente">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="chat-body" id="chatBody" aria-live="polite"></div>
+    <form class="chat-input" id="chatForm">
+      <textarea id="chatText" rows="1" placeholder="Escreva sua dúvida…" maxlength="800" aria-label="Mensagem"></textarea>
+      <button class="send" id="chatSend" type="submit" aria-label="Enviar" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+    <div class="chat-foot">Assistente automático · para fechar plano, fale no WhatsApp</div>
+  </div>
+
+  <script>
+  /* =================================================================
+     CONFIGURAÇÃO — edite aqui
+     ================================================================= */
+  const CONFIG = {
+    // Número no formato internacional, só dígitos (55 + DDD + número)
+    WHATSAPP: "5511951360513",
+
+    // URL do back-end no Render (sem barra no final)
+    API_URL: "https://SEU-APP.onrender.com",
+
+    // Todas as mensagens começam com "MeneviTV" para você reconhecer
+    // na hora quem veio do site (e já casam com os gatilhos do webhook futuro).
+    MENSAGENS_WA: {
+      teste: "MeneviTV #teste — Olá! Vim pelo site e gostaria de solicitar um acesso teste.",
+      geral: "MeneviTV — Olá! Vim pelo site e tenho uma dúvida.",
+      chat:  "MeneviTV #suporte — Olá! Estava falando com o assistente do site e quero falar com um atendente.",
+      plano: (p) => `MeneviTV #planos — Olá! Vim pelo site e tenho interesse no plano ${p.nome} (${p.preco}).`
+    },
+
+    PLANOS: [
+      {
+        id: "mensal", nome: "Mensal", preco: "R$ XX,XX", periodo: "/mês",
+        nota: "Ideal para começar",
+        beneficios: ["Acesso completo", "Smart TV, computador e celular", "Suporte pelo WhatsApp"]
+      },
+      {
+        id: "trimestral", nome: "Trimestral", preco: "R$ XX,XX", periodo: "/3 meses",
+        nota: "Equivale a R$ XX,XX por mês", destaque: "Mais escolhido",
+        beneficios: ["Tudo do Mensal", "Economia em relação ao mensal", "Renovação a cada 3 meses"]
+      },
+      {
+        id: "semestral", nome: "Semestral", preco: "R$ XX,XX", periodo: "/6 meses",
+        nota: "Equivale a R$ XX,XX por mês",
+        beneficios: ["Tudo do Trimestral", "Melhor custo por mês", "Sem se preocupar com renovação"]
+      }
+    ],
+
+    FAQ: [
+      { q: "Funciona na minha Smart TV?",
+        a: "Funciona nas principais marcas (LG, Samsung, Philips) e em TVs com Android TV ou TV Box. Se tiver dúvida sobre o seu modelo, pergunte ao assistente ou chame no WhatsApp informando a marca e o ano da TV." },
+      { q: "Como funciona o período de teste?",
+        a: "Você solicita pelo WhatsApp, recebe um acesso temporário e o passo a passo para o seu aparelho. Assim você confere a qualidade e a compatibilidade antes de escolher um plano." },
+      { q: "Posso trocar de tela ou de aparelho?",
+        a: "Sim. Se trocar de TV ou quiser usar em outro aparelho, é só avisar no WhatsApp que enviamos as instruções para o novo dispositivo." },
+      { q: "O que fazer se travar ou ficar lento?",
+        a: "Na maioria dos casos ajuda: usar cabo de rede em vez de Wi-Fi, aproximar o roteador, reiniciar roteador e aparelho e evitar downloads pesados ao mesmo tempo. Recomendamos ao menos 15 a 20 Mbps estáveis para HD. Se persistir, o suporte te ajuda." },
+      { q: "Como faço o pagamento e a renovação?",
+        a: "O pagamento é feito via PIX. Perto do vencimento você recebe um lembrete pelo WhatsApp, sem cobrança automática." }
+    ],
+
+    SUGESTOES: ["Como funciona o teste?", "Funciona na minha Smart TV?", "Como melhorar a estabilidade?"],
+    BOAS_VINDAS: "Oi! 👋 Sou o assistente da MeneviTV. Posso te ajudar a ver se o seu aparelho é compatível, explicar o teste ou resolver travamentos. Como posso ajudar?"
+  };
+
+  /* =================================================================
+     UTILITÁRIOS
+     ================================================================= */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const waLink = (text) => `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent(text)}`;
+  const escapeHTML = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const ICON_WA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/></svg>';
+
+  document.getElementById("year").textContent = new Date().getFullYear();
+
+  /* =================================================================
+     RENDERIZAÇÃO: PLANOS E FAQ
+     ================================================================= */
+  $("#plans").innerHTML = CONFIG.PLANOS.map((p, i) => `
+    <article class="card spot plan reveal ${p.destaque ? "featured" : ""}" style="--i:${i}">
+      <div class="plan-top">
+        <span class="plan-name">${escapeHTML(p.nome)}</span>
+        ${p.destaque ? `<span class="badge">${escapeHTML(p.destaque)}</span>` : ""}
+      </div>
+      <div class="price">${escapeHTML(p.preco)}<small>${escapeHTML(p.periodo)}</small></div>
+      <p class="plan-note">${escapeHTML(p.nota || "")}</p>
+      <ul>${p.beneficios.map((b) => `<li>${ICON_CHECK}${escapeHTML(b)}</li>`).join("")}</ul>
+      <a class="btn ${p.destaque ? "btn-primary" : "btn-ghost"}" href="${waLink(CONFIG.MENSAGENS_WA.plano(p))}" target="_blank" rel="noopener">
+        Quero o ${escapeHTML(p.nome)}
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </article>`).join("");
+
+  $("#faq").innerHTML = CONFIG.FAQ.map((f, i) => `
+    <div class="faq-item reveal" style="--i:${i}">
+      <button class="faq-q" aria-expanded="false" aria-controls="faq-a-${i}" id="faq-q-${i}">
+        <span>${escapeHTML(f.q)}</span><span class="faq-icon" aria-hidden="true"></span>
+      </button>
+      <div class="faq-a" id="faq-a-${i}" role="region" aria-labelledby="faq-q-${i}"><div><p>${escapeHTML(f.a)}</p></div></div>
+    </div>`).join("");
+
+  $$(".faq-q").forEach((btn) => btn.addEventListener("click", () => {
+    const item = btn.parentElement;
+    const willOpen = !item.classList.contains("open");
+    $$(".faq-item.open").forEach((o) => { o.classList.remove("open"); $(".faq-q", o).setAttribute("aria-expanded", "false"); });
+    if (willOpen) { item.classList.add("open"); btn.setAttribute("aria-expanded", "true"); }
+  }));
+
+  // Links de WhatsApp declarativos: data-wa="teste|geral|chat"
+  $$("[data-wa]").forEach((a) => { a.href = waLink(CONFIG.MENSAGENS_WA[a.dataset.wa]); });
+
+  /* =================================================================
+     ANIMAÇÕES: reveal ao rolar + navbar + spotlight
+     ================================================================= */
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+  $$(".reveal").forEach((el) => io.observe(el));
+
+  const nav = $("#nav");
+  addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 24), { passive: true });
+
+  // Spotlight: um único listener atualiza as variáveis dos cartões da zona sob o ponteiro
+  // (vizinhos também acendem levemente, como no Linear).
+  $$(".spotlight-zone").forEach((zone) => {
+    let raf = 0;
+    zone.addEventListener("pointermove", (ev) => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        $$(".spot", zone).forEach((card) => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty("--mx", `${ev.clientX - r.left}px`);
+          card.style.setProperty("--my", `${ev.clientY - r.top}px`);
+        });
+      });
+    });
+  });
+
+  /* =================================================================
+     CHAT (stateless: envia o histórico inteiro a cada mensagem)
+     ================================================================= */
+  const chat = $("#chat"), fab = $("#chatFab"), body = $("#chatBody");
+  const form = $("#chatForm"), input = $("#chatText"), sendBtn = $("#chatSend"), statusEl = $("#chatStatus");
+  const STORE_KEY = "menevi_chat_v1";
+  let messages = [];
+  let busy = false;
+  let serverAwake = false;
+
+  // Acorda o servidor do Render antes da primeira pergunta (só quando há intenção de usar o chat,
+  // para não gastar horas da cota gratuita com qualquer visita).
+  let warmed = false;
+  function warmUp() {
+    if (warmed || CONFIG.API_URL.includes("SEU-APP")) return;
+    warmed = true;
+    fetch(`${CONFIG.API_URL}/health`, { cache: "no-store" }).then((r) => { if (r.ok) serverAwake = true; }).catch(() => {});
+  }
+  $$("[data-open-chat]").forEach((b) => {
+    b.addEventListener("pointerenter", warmUp, { once: true });
+    b.addEventListener("click", openChat);
+  });
+
+  function openChat() {
+    warmUp();
+    chat.classList.add("open");
+    chat.setAttribute("aria-hidden", "false");
+    fab.classList.add("hidden");
+    if (!body.children.length) restoreOrGreet();
+    setTimeout(() => input.focus({ preventScroll: true }), 300);
+  }
+  function closeChat() {
+    chat.classList.remove("open");
+    chat.setAttribute("aria-hidden", "true");
+    fab.classList.remove("hidden");
+  }
+  $("#chatClose").addEventListener("click", closeChat);
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && chat.classList.contains("open")) closeChat(); });
+
+  // Formata texto com segurança: escapa HTML, depois aplica **negrito**, links https e quebras de linha
+  function formatText(t) {
+    return escapeHTML(t)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(https:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\n/g, "<br>");
+  }
+  function addBubble(role, text) {
+    const el = document.createElement("div");
+    el.className = `msg ${role === "user" ? "user" : "bot"}`;
+    el.innerHTML = formatText(text);
+    body.appendChild(el);
+    scrollDown();
+    return el;
+  }
+  function addWaButton(label = "Falar com atendente no WhatsApp") {
+    const a = document.createElement("a");
+    a.className = "wa-inline"; a.target = "_blank"; a.rel = "noopener";
+    a.href = waLink(CONFIG.MENSAGENS_WA.chat);
+    a.innerHTML = `${ICON_WA}${escapeHTML(label)}`;
+    body.appendChild(a);
+    scrollDown();
+  }
+  const scrollDown = () => requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
+
+  function showSuggestions() {
+    const wrap = document.createElement("div");
+    wrap.className = "suggestions";
+    CONFIG.SUGESTOES.forEach((s, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "suggestion"; b.textContent = s;
+      b.style.animationDelay = `${120 + i * 70}ms`;
+      b.addEventListener("click", () => { wrap.remove(); send(s); });
+      wrap.appendChild(b);
+    });
+    body.appendChild(wrap);
+    scrollDown();
+  }
+
+  function restoreOrGreet() {
+    try { messages = JSON.parse(sessionStorage.getItem(STORE_KEY) || "[]"); } catch { messages = []; }
+    addBubble("assistant", CONFIG.BOAS_VINDAS);
+    if (messages.length) messages.forEach((m) => addBubble(m.role, m.content));
+    else showSuggestions();
+  }
+  const persist = () => { try { sessionStorage.setItem(STORE_KEY, JSON.stringify(messages.slice(-20))); } catch {} };
+
+  function showTyping() {
+    const wrap = document.createElement("div");
+    wrap.className = "typing";
+    wrap.innerHTML = '<div class="dots"><i></i><i></i><i></i></div>';
+    body.appendChild(wrap);
+    scrollDown();
+    // Se demorar, provavelmente é o servidor gratuito acordando
+    const t1 = setTimeout(() => {
+      const note = document.createElement("div");
+      note.className = "wake-note";
+      note.textContent = "Estou iniciando o servidor, a primeira resposta pode levar até 50 segundos. Obrigado pela paciência! ☕";
+      wrap.appendChild(note);
+      statusEl.textContent = "Iniciando…";
+      scrollDown();
+    }, serverAwake ? 9000 : 4000);
+    return () => { clearTimeout(t1); wrap.remove(); statusEl.textContent = "Online"; };
+  }
+
+  async function send(text) {
+    text = text.trim();
+    if (!text || busy) return;
+    busy = true; sendBtn.disabled = true;
+    $(".suggestions", body)?.remove();
+
+    addBubble("user", text);
+    messages.push({ role: "user", content: text });
+    persist();
+    const stopTyping = showTyping();
+
+    const ctrl = new AbortController();
+    const timeout = setTimeout(() => ctrl.abort(), 75000);
+    try {
+      if (CONFIG.API_URL.includes("SEU-APP")) throw new Error("API_URL não configurada");
+      const res = await fetch(`${CONFIG.API_URL}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: messages.slice(-10) }),
+        signal: ctrl.signal
+      });
+      if (res.status === 429) throw new Error("rate");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      serverAwake = true;
+      stopTyping();
+      const reply = (data.reply || "").trim() || "Desculpe, não consegui responder agora.";
+      addBubble("assistant", reply);
+      messages.push({ role: "assistant", content: reply });
+      persist();
+      if (data.handoff) addWaButton();
+    } catch (err) {
+      stopTyping();
+      const msg = err.message === "rate"
+        ? "Recebi muitas mensagens em pouco tempo. Aguarde um minutinho ou fale direto com a gente no WhatsApp."
+        : "Não consegui me conectar agora. Você pode falar direto com um atendente pelo WhatsApp:";
+      addBubble("assistant", msg);
+      addWaButton();
+      // remove a última pergunta do histórico para não reenviar uma conversa quebrada
+      messages.pop(); persist();
+    } finally {
+      clearTimeout(timeout);
+      busy = false;
+      sendBtn.disabled = !input.value.trim();
+    }
+  }
+
+  form.addEventListener("submit", (e) => { e.preventDefault(); const t = input.value; input.value = ""; autoGrow(); send(t); });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  input.addEventListener("input", () => { autoGrow(); sendBtn.disabled = busy || !input.value.trim(); });
+  function autoGrow() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; }
+  </script>
+</body>
+</html>
