@@ -36,7 +36,7 @@
     button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
     input, select, textarea { font: inherit; color: inherit; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-    .hidden { display: none !important; }
+    .hidden, [hidden] { display: none !important; }
 
     /* ---------- Controles ---------- */
     .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -100,6 +100,7 @@
     .tabs { position: relative; display: inline-flex; padding: 4px; gap: 4px; border: 1px solid var(--border); border-radius: 13px; background: rgba(17,22,20,0.7); margin-bottom: 18px; }
     .tab { position: relative; z-index: 1; height: 38px; padding: 0 16px; border-radius: 10px; font-size: 0.86rem; font-weight: 500; color: var(--muted); transition: color 0.3s var(--ease); display: flex; align-items: center; gap: 8px; }
     .tab[aria-selected="true"] { color: var(--text); }
+    .tab .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 8px var(--warn); }
     .tab .count { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--danger-soft); color: var(--danger); }
     .tab-ind { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border-strong); transition: transform 0.45s var(--ease), width 0.45s var(--ease); }
     .panel { animation: rise 0.5s var(--ease) both; }
@@ -166,6 +167,9 @@
     .toast button { color: var(--accent); font-weight: 600; font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; }
     .toast button:hover { background: var(--accent-soft); }
 
+    .steps { padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 0.84rem; color: var(--muted); }
+    .steps b { color: var(--text); font-weight: 600; }
+
     /* ---------- Modal de confirmação ---------- */
     .modal { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 20px; background: rgba(4,6,5,0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease); }
     .modal.show { opacity: 1; pointer-events: auto; }
@@ -218,6 +222,7 @@
       <span class="tab-ind" id="tabInd"></span>
       <button class="tab" role="tab" aria-selected="true" data-tab="fmt" id="tab-fmt">Credenciais</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="crm" id="tab-crm">Clientes <span class="count hidden" id="dueCount"></span></button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="aviso" id="tab-aviso">Aviso <span class="live-dot hidden" id="avisoDot"></span></button>
     </div>
 
     <!-- ============ ABA 1: FORMATADOR ============ -->
@@ -263,6 +268,10 @@
             <h2>3 · Cliente e aparelho</h2>
             <p class="sub">Opcional: com o WhatsApp preenchido, o botão já abre a conversa do cliente.</p>
             <div class="stack">
+              <div class="field">
+                <label for="fReq">Mensagem que o cliente mandou pelo site <span class="tag off" id="reqTag">opcional</span></label>
+                <textarea class="textarea" id="fReq" rows="2" placeholder="Cole aqui o pedido de teste (com 📺 Aparelho e 📶 Internet) para escolher o perfil automaticamente"></textarea>
+              </div>
               <div class="row c2">
                 <div class="field"><label for="fName">Nome do cliente</label><input class="input" id="fName" autocomplete="off" placeholder="Ex.: Carlos" /></div>
                 <div class="field"><label for="fPhone">WhatsApp do cliente</label><input class="input" id="fPhone" inputmode="tel" autocomplete="off" placeholder="(11) 90000-0000" /></div>
@@ -314,8 +323,9 @@
               <div class="field"><label for="cPhone">WhatsApp</label><input class="input" id="cPhone" inputmode="tel" placeholder="(11) 90000-0000" required /></div>
               <div class="row c2">
                 <div class="field"><label for="cDevice">Dispositivo</label><select class="select" id="cDevice"></select></div>
-                <div class="field"><label for="cPlan">Plano</label><select class="select" id="cPlan"></select></div>
+                <div class="field"><label for="cValue">Valor mensal</label><input class="input" id="cValue" inputmode="decimal" placeholder="R$ 30,00" /></div>
               </div>
+              <select class="select hidden" id="cPlan" aria-hidden="true" tabindex="-1"></select>
               <div class="field"><label for="cDue">Vencimento <button type="button" class="hint" id="due30" style="color:var(--accent)">+30 dias a partir de hoje</button></label><input class="input" type="date" id="cDue" required /></div>
               <div class="field"><label for="cNote">Observação</label><input class="input" id="cNote" placeholder="Opcional" /></div>
               <div class="actions">
@@ -344,12 +354,27 @@
 
           <div class="card">
             <details class="settings">
-              <summary>Configurações de cobrança</summary>
+              <summary>Configurações de cobrança (PIX)</summary>
               <div class="stack">
-                <div class="field"><label for="sPix">Chave PIX</label><input class="input mono" id="sPix" /></div>
-                <div class="field"><label for="sPixName">Nome do recebedor</label><input class="input" id="sPixName" /></div>
-                <div class="field"><label for="sPriceM">Valor do plano mensal</label><input class="input" id="sPriceM" placeholder="R$ 30,00" /></div>
-                <span class="hint">Salvo automaticamente neste navegador e incluído no backup.</span>
+                <div class="row c2">
+                  <div class="field"><label for="sPixType">Tipo de chave</label>
+                    <select class="select" id="sPixType">
+                      <option value="cpf">CPF / CNPJ</option>
+                      <option value="phone">Celular</option>
+                      <option value="email">E-mail</option>
+                      <option value="evp">Chave aleatória</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="sPix">Chave PIX</label><input class="input mono" id="sPix" autocomplete="off" spellcheck="false" /></div>
+                </div>
+                <div class="row c2">
+                  <div class="field"><label for="sPixName">Nome do recebedor</label><input class="input" id="sPixName" maxlength="25" /></div>
+                  <div class="field"><label for="sPixCity">Cidade</label><input class="input" id="sPixCity" maxlength="15" placeholder="SAO PAULO" /></div>
+                </div>
+                <div class="field"><label for="sPriceM">Valor padrão para novos clientes</label><input class="input" id="sPriceM" inputmode="decimal" placeholder="R$ 30,00" /></div>
+                <div class="backup-note" id="pixCheck"></div>
+                <button type="button" class="btn btn-ghost btn-sm" id="pixTest">Copiar código de teste (R$ 0,01)</button>
+                <span class="hint">Cole o código de teste no app do seu banco (Pix Copia e Cola) e confira se aparece o seu nome. Não precisa pagar. Tudo é salvo só neste navegador e vai junto no backup.</span>
               </div>
             </details>
           </div>
@@ -360,6 +385,63 @@
             <input class="input" type="search" id="search" placeholder="Buscar por nome, telefone ou aparelho…" />
           </div>
           <div class="list" id="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ABA 3: AVISO NO SITE ============ -->
+    <section class="panel hidden" id="panel-aviso" role="tabpanel" aria-labelledby="tab-aviso">
+      <div class="grid-2">
+        <div class="stack">
+          <div class="card">
+            <h2>Aviso no site</h2>
+            <p class="sub">Aparece como uma notificação discreta para quem abrir o site, e o assistente também passa a saber do aviso.</p>
+            <div class="stack">
+              <div class="backup-note" id="avisoAtual">Carregando aviso atual…</div>
+              <div class="row c2">
+                <div class="field"><label for="aTipo">Tipo</label>
+                  <select class="select" id="aTipo">
+                    <option value="instabilidade">⚠️ Instabilidade</option>
+                    <option value="manutencao">🔧 Manutenção programada</option>
+                    <option value="info">💬 Informação</option>
+                    <option value="resolvido">✅ Resolvido</option>
+                  </select>
+                </div>
+                <div class="field"><label for="aDur">Some sozinho em</label>
+                  <select class="select" id="aDur">
+                    <option value="1">1 hora</option><option value="3" selected>3 horas</option><option value="6">6 horas</option>
+                    <option value="12">12 horas</option><option value="24">24 horas</option><option value="72">3 dias</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="aTexto">Mensagem <span class="hint" id="aCount">0/200</span></label>
+                <textarea class="textarea" id="aTexto" rows="3" maxlength="200" placeholder="Ex.: Identificamos uma instabilidade e já estamos resolvendo. Previsão de normalização às 21h."></textarea>
+              </div>
+              <div class="actions">
+                <button class="btn btn-primary" id="aPublish">Publicar aviso</button>
+                <button class="btn btn-ghost" id="aRemove">Remover aviso</button>
+              </div>
+              <span class="hint">Leva cerca de 1 minuto para aparecer para todo mundo.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Conexão com o GitHub <span class="tag off" id="ghTag">não configurado</span></h2>
+          <p class="sub">Configuração única. A chave fica salva só neste navegador e não vai no backup.</p>
+          <ol class="steps">
+            <li>No GitHub, clique na sua foto → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+            <li>Dê um nome (ex.: <i>Aviso MeneviTV</i>) e uma validade longa.</li>
+            <li>Em <b>Repository access</b>, escolha <b>Only select repositories</b> → <b>{repo}</b>.</li>
+            <li>Em <b>Permissions</b> → <b>Contents</b>, escolha <b>Read and write</b>.</li>
+            <li>Gere o token, copie e cole abaixo.</li>
+          </ol>
+          <div class="field" style="margin-top:14px"><label for="ghToken">Token</label><input class="input mono" id="ghToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_..." /></div>
+          <div class="actions" style="margin-top:10px">
+            <button class="btn btn-ghost btn-sm" id="ghSave">Salvar e testar</button>
+            <button class="btn btn-ghost btn-sm" id="ghForget">Esquecer token</button>
+          </div>
         </div>
       </div>
     </section>
@@ -396,7 +478,13 @@
     PLANOS: { mensal: { nome: "Mensal", dias: 30 } },
 
     // Valores iniciais das configurações de cobrança (depois editáveis na aba Clientes)
-    COBRANCA_PADRAO: { pix: "SUA-CHAVE-PIX", recebedor: "Seu Nome", precos: { mensal: "R$ 30,00" } },
+    COBRANCA_PADRAO: { pixTipo: "cpf", pix: "", recebedor: "", cidade: "SAO PAULO", precos: { mensal: "R$ 30,00" } },
+
+    // Repositório do site no GitHub (usado pela aba Aviso)
+    GITHUB: { dono: "victormenegini", repo: "MeneviTV", branch: "main", arquivo: "status.json" },
+
+    // Pedido de teste vindo do site: código do aparelho -> perfil desta página
+    PERFIL_DO_SITE: { samsung: "tv_a", lg: "tv_a", philips: "tv_b", outra_tv: "tv_b", androidtv: "mobile", tvbox: "mobile", celular: "mobile" },
 
     // Bloqueio automático após X minutos sem atividade
     AUTO_BLOQUEIO_MIN: 30,
@@ -462,7 +550,10 @@
         antes: (c, d) => `Olá, ${c.nome}! Tudo bem? 😊\n\nPassando para lembrar que sua assinatura MeneviTV (${c.plano}) vence em *${d} dia${d > 1 ? "s" : ""}* (${c.dataBR}).`,
         hoje: (c) => `Olá, ${c.nome}! Tudo bem? 😊\n\nSua assinatura MeneviTV (${c.plano}) vence *hoje* (${c.dataBR}).`,
         vencido: (c, d) => `Olá, ${c.nome}! Tudo bem? 😊\n\nSua assinatura MeneviTV (${c.plano}) venceu há ${d} dia${d > 1 ? "s" : ""} (${c.dataBR}). Quer renovar para continuar assistindo?`,
-        pagamento: (c, cfg) => `Para renovar${c.valor ? ` (*${c.valor}*)` : ""}, é só fazer o PIX:\n🔑 Chave: *${cfg.pix}*\n👤 ${cfg.recebedor}\n\nDepois me envie o comprovante por aqui que eu confirmo. Obrigado! 🙏`
+        // Com PIX configurado: o código copia e cola vai numa SEGUNDA mensagem (botão "Enviar PIX"),
+        // para o cliente conseguir copiar só o código.
+        pagamentoComCodigo: (c) => `Para renovar${c.valor ? ` (*${c.valor}*)` : ""}, vou te mandar logo abaixo o código *PIX Copia e Cola* 👇\nÉ só copiar e colar no app do seu banco, na opção Pix Copia e Cola.\n\nDepois me envie o comprovante por aqui que eu confirmo. Obrigado! 🙏`,
+        pagamentoSemCodigo: (c, cfg) => `Para renovar${c.valor ? ` (*${c.valor}*)` : ""}, é só fazer o PIX:\n🔑 Chave: *${cfg.pix || "[configure sua chave]"}*${cfg.recebedor ? `\n👤 ${cfg.recebedor}` : ""}\n\nDepois me envie o comprovante por aqui que eu confirmo. Obrigado! 🙏`
       }
     }
   };
@@ -477,7 +568,7 @@
     get(k, fb) { try { const v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); } catch { return fb; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Não foi possível salvar no navegador."); } }
   };
-  const KEYS = { lock: "mtv_op_lock", clients: "mtv_op_clients", cfg: "mtv_op_cfg", backup: "mtv_op_last_backup", fmt: "mtv_op_fmt" };
+  const KEYS = { lock: "mtv_op_lock", clients: "mtv_op_clients", cfg: "mtv_op_cfg", backup: "mtv_op_last_backup", fmt: "mtv_op_fmt", gh: "mtv_op_github" };
 
   // Telefone: só dígitos; adiciona 55 se vier com DDD (10 ou 11 dígitos)
   function normPhone(v) {
@@ -638,11 +729,14 @@
      ABAS
      ================================================================= */
   function selectTab(name) {
+    if (!["fmt", "crm", "aviso"].includes(name)) name = "fmt";
     $$(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
     $("#panel-fmt").classList.toggle("hidden", name !== "fmt");
     $("#panel-crm").classList.toggle("hidden", name !== "crm");
+    $("#panel-aviso").classList.toggle("hidden", name !== "aviso");
     moveIndicator();
     if (name === "crm") renderCRM();
+    if (name === "aviso") refreshAviso();
     try { sessionStorage.setItem("mtv_tab", name); } catch {}
   }
   function moveIndicator() {
@@ -820,13 +914,126 @@
     $("#cDevice").value = F.profile.value;
     const dias = F.kind.value === "teste" ? 1 : 30;
     $("#cDue").value = toISO(addDays(today(), dias));
-    $("#cNote").value = F.kind.value === "teste" ? "Teste" : "";
+    $("#cNote").value = [F.kind.value === "teste" ? "Teste" : "", reqNote].filter(Boolean).join(" · ").slice(0, 120);
     $("#cName").focus();
     toast(F.kind.value === "teste" ? "Vencimento sugerido: amanhã (teste). Ajuste se precisar." : "Confira os dados e clique em Adicionar.");
   });
 
   // Lembra o último perfil/tipo usados
   function saveFmtPrefs() { store.set(KEYS.fmt, { profile: F.profile.value, kind: F.kind.value, suffixIdx }); }
+
+  // Pedido de teste vindo do site: lê "Ref: aparelho·ano·conexão·mbps" e escolhe o perfil
+  let reqNote = "";
+  $("#fReq").addEventListener("input", () => {
+    const t = $("#fReq").value, tag = $("#reqTag");
+    reqNote = "";
+    if (!t.trim()) { tag.className = "tag off"; tag.textContent = "opcional"; return; }
+    const ref = t.match(/Ref:\s*([a-z_]+)/i);
+    const perfil = ref && CONFIG.PERFIL_DO_SITE[ref[1].toLowerCase()];
+    const aparelho = t.match(/Aparelho:\s*(.+)/i)?.[1]?.trim();
+    const net = t.match(/Internet:\s*(.+)/i)?.[1]?.trim();
+    reqNote = [aparelho, net].filter(Boolean).join(" · ").slice(0, 110);
+    if (perfil && CONFIG.PERFIS[perfil]) {
+      F.profile.value = perfil; F.kind.value = "teste"; buildMessage();
+      F.profile.classList.remove("flash"); void F.profile.offsetWidth; F.profile.classList.add("flash");
+      tag.className = "tag ok"; tag.textContent = `perfil: ${CONFIG.PERFIS[perfil].nome}`;
+    } else { tag.className = "tag warn"; tag.textContent = "perfil não identificado"; }
+  });
+
+  /* =================================================================
+     ABA 3 — AVISO NO SITE (grava status.json no repositório via API do GitHub)
+     ================================================================= */
+  const GH = CONFIG.GITHUB;
+  const ghUrl = `https://api.github.com/repos/${GH.dono}/${GH.repo}/contents/${GH.arquivo}`;
+  const ghToken = () => store.get(KEYS.gh, null)?.token || "";
+  const b64enc = (str) => { const bytes = new TextEncoder().encode(str); let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b))); return btoa(bin); };
+  const AVISO_TIPOS = { instabilidade: "Instabilidade", manutencao: "Manutenção programada", info: "Informação", resolvido: "Resolvido" };
+  $$("ol.steps b").forEach((b) => { if (b.textContent.includes("{repo}")) b.textContent = GH.repo; });
+
+  async function ghRequest(method, body) {
+    const token = ghToken();
+    if (!token) throw new Error("Configure o token do GitHub primeiro.");
+    const res = await fetch(method === "GET" ? `${ghUrl}?ref=${GH.branch}&t=${Date.now()}` : ghUrl, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store"
+    });
+    if (res.status === 404 && method === "GET") return null;
+    if (res.status === 401) throw new Error("Token inválido ou expirado.");
+    if (res.status === 403) throw new Error("O token não tem permissão de escrita (Contents: Read and write).");
+    if (res.status === 404) throw new Error("Repositório não encontrado. Confira CONFIG.GITHUB e o acesso do token.");
+    if (!res.ok) throw new Error(`GitHub respondeu ${res.status}.`);
+    return res.json();
+  }
+  async function readAviso() {
+    const file = await ghRequest("GET");
+    if (!file) return { sha: null, data: null };
+    let data = null;
+    try { data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\n/g, "")), (c) => c.charCodeAt(0)))); } catch {}
+    return { sha: file.sha, data };
+  }
+  async function writeAviso(data, msg) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { sha } = await readAviso();
+      try {
+        await ghRequest("PUT", { message: msg, content: b64enc(JSON.stringify(data, null, 2)), branch: GH.branch, ...(sha ? { sha } : {}) });
+        return;
+      } catch (e) { if (attempt === 1 || !/409|422/.test(e.message)) throw e; }
+    }
+  }
+  function avisoAtivo(d) { return d && d.ativo && Date.parse(d.expira) > Date.now(); }
+  function renderAvisoAtual(d, err) {
+    const el = $("#avisoAtual");
+    $("#avisoDot").classList.toggle("hidden", !avisoAtivo(d));
+    if (err) { el.className = "backup-note warn"; el.textContent = err; return; }
+    if (!avisoAtivo(d)) { el.className = "backup-note"; el.textContent = "Nenhum aviso no ar agora."; return; }
+    const ate = new Date(d.expira).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    el.className = "backup-note warn";
+    el.textContent = `No ar: ${AVISO_TIPOS[d.tipo] || "Aviso"}: "${d.texto}" (some em ${ate})`;
+  }
+  async function refreshAviso() {
+    const tag = $("#ghTag");
+    if (!ghToken()) { tag.className = "tag warn"; tag.textContent = "não configurado"; renderAvisoAtual(null, "Configure a conexão com o GitHub (ao lado) para publicar avisos."); return; }
+    try { const { data } = await readAviso(); tag.className = "tag ok"; tag.textContent = "conectado"; renderAvisoAtual(data); }
+    catch (e) { tag.className = "tag bad"; tag.textContent = "erro"; renderAvisoAtual(null, e.message); }
+  }
+  $("#aTexto").addEventListener("input", () => { $("#aCount").textContent = `${$("#aTexto").value.length}/200`; });
+  $("#ghSave").addEventListener("click", async () => {
+    const t = $("#ghToken").value.trim();
+    if (!t) { toast("Cole o token primeiro."); return; }
+    store.set(KEYS.gh, { token: t }); $("#ghToken").value = "";
+    await refreshAviso();
+    if ($("#ghTag").textContent === "conectado") toast("Conectado ao GitHub ✓");
+  });
+  $("#ghForget").addEventListener("click", async () => {
+    if (!ghToken()) return;
+    const ok = await ask({ title: "Esquecer token?", html: "Você vai precisar colar o token de novo para publicar avisos.", buttons: [{ label: "Esquecer", value: true, kind: "danger" }] });
+    if (!ok) return;
+    localStorage.removeItem(KEYS.gh); refreshAviso();
+  });
+  $("#aPublish").addEventListener("click", async () => {
+    const texto = $("#aTexto").value.trim().slice(0, 200);
+    if (!texto) { toast("Escreva a mensagem do aviso."); $("#aTexto").focus(); return; }
+    const tipo = $("#aTipo").value, horas = +$("#aDur").value;
+    const ok = await ask({
+      title: "Publicar aviso no site?",
+      html: `<b>${esc(AVISO_TIPOS[tipo])}</b>\n"${esc(texto)}"\n\nTodos que abrirem o site vão ver, por ${horas} hora${horas > 1 ? "s" : ""}.`,
+      buttons: [{ label: "Publicar", value: true, kind: "primary" }]
+    });
+    if (!ok) return;
+    const btn = $("#aPublish"); btn.disabled = true; btn.textContent = "Publicando…";
+    const data = { ativo: true, id: Date.now().toString(36), tipo, texto, publicadoEm: new Date().toISOString(), expira: new Date(Date.now() + horas * 3600000).toISOString() };
+    try { await writeAviso(data, `Aviso: ${AVISO_TIPOS[tipo]}`); renderAvisoAtual(data); toast("Aviso publicado ✓ (aparece em ~1 minuto)"); }
+    catch (e) { toast(e.message); }
+    finally { btn.disabled = false; btn.textContent = "Publicar aviso"; }
+  });
+  $("#aRemove").addEventListener("click", async () => {
+    const ok = await ask({ title: "Remover aviso do site?", html: "A notificação deixa de aparecer em cerca de 1 minuto.", buttons: [{ label: "Remover aviso", value: true, kind: "danger" }] });
+    if (!ok) return;
+    try { await writeAviso({ ativo: false, id: Date.now().toString(36), removidoEm: new Date().toISOString() }, "Aviso removido"); renderAvisoAtual(null); toast("Aviso removido"); }
+    catch (e) { toast(e.message); }
+  });
 
   /* =================================================================
      ABA 2 — MINI-CRM (localStorage)
@@ -836,10 +1043,63 @@
   const getCfg = () => {
     const c = store.get(KEYS.cfg, null) || {};
     const d = CONFIG.COBRANCA_PADRAO;
-    return { pix: c.pix ?? d.pix, recebedor: c.recebedor ?? d.recebedor, precos: { ...d.precos, ...(c.precos || {}) } };
+    return { pixTipo: c.pixTipo ?? d.pixTipo, pix: c.pix ?? d.pix, recebedor: c.recebedor ?? d.recebedor, cidade: c.cidade ?? d.cidade, precos: { ...d.precos, ...(c.precos || {}) } };
   };
   const saveClients = () => store.set(KEYS.clients, clients);
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  /* =================================================================
+     PIX COPIA E COLA (BR Code estático, padrão do Banco Central)
+     Gerado 100% no navegador. Validado com o exemplo oficial do BCB.
+     ================================================================= */
+  function parseMoney(v) {
+    let t = String(v ?? "").replace(/[^\d,.]/g, "");
+    if (!t) return NaN;
+    if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");   // 1.234,56 -> 1234.56
+    const n = Math.round(parseFloat(t) * 100) / 100;
+    return Number.isFinite(n) ? n : NaN;
+  }
+  const fmtMoney = (n) => Number.isFinite(n) ? n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "";
+  const ascii = (t, max) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 .\-]/g, "").trim().toUpperCase().slice(0, max);
+  function normalizePixKey(type, key) {
+    key = String(key || "").trim();
+    if (type === "cpf") return key.replace(/\D/g, "");
+    if (type === "phone") { const d = key.replace(/\D/g, "").replace(/^0+/, ""); return d ? "+" + (d.length <= 11 ? "55" + d : d) : ""; }
+    if (type === "email") return key.toLowerCase();
+    return key.toLowerCase();
+  }
+  function pixKeyProblem(type, key) {
+    if (!key) return "Informe a chave PIX.";
+    if (type === "cpf" && !/^(\d{11}|\d{14})$/.test(key)) return "CPF precisa de 11 números (ou CNPJ, 14).";
+    if (type === "phone" && !/^\+55\d{10,11}$/.test(key)) return "Celular precisa de DDD + número.";
+    if (type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key)) return "E-mail inválido.";
+    if (type === "evp" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(key)) return "Chave aleatória inválida (formato 0000aaaa-...).";
+    return "";
+  }
+  function crc16(str) {
+    let crc = 0xFFFF;
+    for (const b of new TextEncoder().encode(str)) {
+      crc ^= b << 8;
+      for (let i = 0; i < 8; i++) { crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1); crc &= 0xFFFF; }
+    }
+    return crc.toString(16).toUpperCase().padStart(4, "0");
+  }
+  // Devolve { code } ou { error }
+  function pixCode(amount, cfg = getCfg()) {
+    const key = normalizePixKey(cfg.pixTipo, cfg.pix);
+    const problem = pixKeyProblem(cfg.pixTipo, key);
+    if (problem) return { error: problem };
+    const name = ascii(cfg.recebedor, 25), city = ascii(cfg.cidade, 15);
+    if (!name) return { error: "Informe o nome do recebedor." };
+    if (!city) return { error: "Informe a cidade." };
+    if (!(amount > 0)) return { error: "Valor inválido." };
+    const f = (id, v) => id + String(v.length).padStart(2, "0") + v;
+    const mai = f("00", "br.gov.bcb.pix") + f("01", key);
+    const body = f("00", "01") + f("26", mai) + f("52", "0000") + f("53", "986") + f("54", amount.toFixed(2)) +
+                 f("58", "BR") + f("59", name) + f("60", city) + f("62", f("05", "***")) + "6304";
+    return { code: body + crc16(body) };
+  }
+  const clientValue = (c) => { const n = parseMoney(c.valor); return Number.isFinite(n) && n > 0 ? n : parseMoney(getCfg().precos.mensal); };
 
   function statusOf(c) {
     const d = daysUntil(c.vencimento);
@@ -896,7 +1156,7 @@
           <div class="meta">
             <span>${esc(fmtPhone(c.whatsapp))}</span>
             <span>${esc(CONFIG.PERFIS[c.dispositivo]?.nome || c.dispositivo || "—")}</span>
-            <span>${esc(CONFIG.PLANOS[c.plano]?.nome || "Mensal")}</span>
+            <span>${esc(fmtMoney(clientValue(c)) || "—")}/mês</span>
             ${c.obs ? `<span>· ${esc(c.obs)}</span>` : ""}
           </div>
         </div>
@@ -909,6 +1169,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/></svg>
             Lembrar Renovação
           </a>
+          ${(() => { const px = pixCode(clientValue(c)); return px.code
+            ? `<a class="btn btn-ghost btn-sm" href="${wa(c.whatsapp, px.code)}" target="_blank" rel="noopener noreferrer" title="Abre o WhatsApp só com o código PIX Copia e Cola de ${esc(fmtMoney(clientValue(c)))}">PIX</a>`
+            : `<button class="btn btn-ghost btn-sm" data-act="pixcfg" title="${esc(px.error)}">PIX</button>`; })()}
           <button class="btn btn-ghost btn-sm" data-act="renew" data-id="${c.id}" title="Pagamento recebido: renova pelo período do plano">Renovar</button>
           <button class="btn btn-ghost btn-sm icon-only" data-act="edit" data-id="${c.id}" title="Editar" aria-label="Editar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
@@ -923,11 +1186,12 @@
   function reminderLink(c) {
     const cfg = getCfg();
     const st = statusOf(c);
-    const ctx = { nome: c.nome.split(" ")[0], plano: CONFIG.PLANOS[c.plano]?.nome || "Mensal", dataBR: dateBR(c.vencimento), valor: cfg.precos[c.plano || "mensal"] };
-    if (ctx.valor && /X/i.test(ctx.valor)) ctx.valor = ""; // não envia valor-modelo "R$ XX,XX"
+    const valor = clientValue(c);
+    const ctx = { nome: c.nome.split(" ")[0], plano: CONFIG.PLANOS[c.plano]?.nome || "Mensal", dataBR: dateBR(c.vencimento), valor: fmtMoney(valor) };
     const L = CONFIG.TEXTOS.lembrete;
     const head = st.d > 0 ? L.antes(ctx, st.d) : st.d === 0 ? L.hoje(ctx) : L.vencido(ctx, -st.d);
-    return wa(c.whatsapp, `${head}\n\n${L.pagamento(ctx, cfg)}`);
+    const pay = pixCode(valor, cfg).code ? L.pagamentoComCodigo(ctx) : L.pagamentoSemCodigo(ctx, cfg);
+    return wa(c.whatsapp, `${head}\n\n${pay}`);
   }
 
   function renderBackupNote() {
@@ -946,6 +1210,10 @@
   // Ações da lista (delegação)
   $("#list").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
+    if (b.dataset.act === "pixcfg") {
+      const d = $("details.settings"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" });
+      toast(b.title || "Configure o PIX"); setTimeout(() => $("#sPix").focus(), 400); return;
+    }
     const id = b.dataset.id;
     const c = clients.find((x) => x.id === id); if (!c) return;
     const snapshot = JSON.parse(JSON.stringify(clients));
@@ -986,6 +1254,7 @@
       $("#cDevice").value = CONFIG.PERFIS[c.dispositivo] ? c.dispositivo : Object.keys(CONFIG.PERFIS)[0];
       $("#cPlan").value = CONFIG.PLANOS[c.plano] ? c.plano : "mensal";
       $("#cDue").value = c.vencimento; $("#cNote").value = c.obs || "";
+      $("#cValue").value = fmtMoney(clientValue(c));
       $("#formTitle").textContent = "Editar cliente"; $("#cSave").textContent = "Salvar alterações"; $("#cCancel").classList.remove("hidden");
       $("#cName").focus(); window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -994,6 +1263,7 @@
   function resetForm() {
     $("#cForm").reset(); $("#cId").value = "";
     $("#cDue").value = toISO(addDays(today(), 30));
+    $("#cValue").value = fmtMoney(parseMoney(getCfg().precos.mensal));
     $("#formTitle").textContent = "Novo cliente"; $("#cSave").textContent = "Adicionar"; $("#cCancel").classList.add("hidden");
   }
   $("#cCancel").addEventListener("click", resetForm);
@@ -1007,7 +1277,9 @@
     const phone = normPhone($("#cPhone").value);
     if (!/^55\d{10,11}$/.test(phone) && !/^\d{12,15}$/.test(phone)) { toast("WhatsApp inválido: use DDD + número."); $("#cPhone").focus(); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test($("#cDue").value)) { toast("Informe a data de vencimento."); $("#cDue").focus(); return; }
-    const data = { nome, whatsapp: phone, dispositivo: $("#cDevice").value, plano: $("#cPlan").value, vencimento: $("#cDue").value, obs: $("#cNote").value.trim() };
+    const valorNum = parseMoney($("#cValue").value);
+    if (!(valorNum > 0)) { toast("Informe o valor mensal (ex.: 25,00)."); $("#cValue").focus(); return; }
+    const data = { nome, whatsapp: phone, dispositivo: $("#cDevice").value, plano: $("#cPlan").value || "mensal", valor: fmtMoney(valorNum), vencimento: $("#cDue").value, obs: $("#cNote").value.trim() };
     const id = $("#cId").value;
     const existing = id && clients.find((x) => x.id === id);
     const dup = clients.find((c) => c.whatsapp === phone && c.id !== id);
@@ -1033,13 +1305,25 @@
   // Configurações de cobrança (salvas automaticamente)
   function loadSettings() {
     const c = getCfg();
-    $("#sPix").value = c.pix; $("#sPixName").value = c.recebedor;
-    $("#sPriceM").value = c.precos.mensal;
+    $("#sPixType").value = c.pixTipo; $("#sPix").value = c.pix; $("#sPixName").value = c.recebedor;
+    $("#sPixCity").value = c.cidade; $("#sPriceM").value = c.precos.mensal;
+    renderPixCheck();
   }
-  ["#sPix", "#sPixName", "#sPriceM"].forEach((s) => $(s).addEventListener("input", () => {
-    store.set(KEYS.cfg, { pix: $("#sPix").value.trim(), recebedor: $("#sPixName").value.trim(), precos: { mensal: $("#sPriceM").value.trim() } });
-    renderList();
+  function renderPixCheck() {
+    const r = pixCode(0.01);
+    const el = $("#pixCheck");
+    el.className = `backup-note ${r.code ? "" : "warn"}`;
+    el.textContent = r.code ? "PIX configurado ✓ Os botões PIX já geram o código com o valor de cada cliente." : `PIX incompleto: ${r.error}`;
+    $("#pixTest").disabled = !r.code;
+  }
+  ["#sPixType", "#sPix", "#sPixName", "#sPixCity", "#sPriceM"].forEach((s) => $(s).addEventListener("input", () => {
+    store.set(KEYS.cfg, { pixTipo: $("#sPixType").value, pix: $("#sPix").value.trim(), recebedor: $("#sPixName").value.trim(), cidade: $("#sPixCity").value.trim(), precos: { mensal: $("#sPriceM").value.trim() } });
+    renderPixCheck(); renderList();
   }));
+  $("#pixTest").addEventListener("click", async () => {
+    const r = pixCode(0.01);
+    if (r.code && await copyText(r.code)) toast("Código de teste copiado. Cole no app do banco para conferir.");
+  });
 
   // Backup: exportar / importar
   $("#exportBtn").addEventListener("click", () => {
@@ -1060,7 +1344,7 @@
       const list = Array.isArray(data) ? data : data.clientes;
       if (!Array.isArray(list)) throw new Error("formato");
       const valid = list.filter((c) => c && typeof c.nome === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.vencimento || ""))
-        .map((c) => ({ id: String(c.id || uid()), nome: c.nome.trim().slice(0, 80), whatsapp: normPhone(c.whatsapp), dispositivo: c.dispositivo || "tv_a", plano: c.plano || "mensal", vencimento: c.vencimento, obs: typeof c.obs === "string" ? c.obs.slice(0, 120) : "", criadoEm: c.criadoEm || new Date().toISOString() }));
+        .map((c) => ({ id: String(c.id || uid()), nome: c.nome.trim().slice(0, 80), whatsapp: normPhone(c.whatsapp), dispositivo: c.dispositivo || "tv_a", plano: "mensal", valor: Number.isFinite(parseMoney(c.valor)) && parseMoney(c.valor) > 0 ? fmtMoney(parseMoney(c.valor)) : "", vencimento: c.vencimento, obs: typeof c.obs === "string" ? c.obs.slice(0, 120) : "", criadoEm: c.criadoEm || new Date().toISOString() }));
       if (!valid.length) throw new Error("vazio");
       const mode = await ask({
         title: "Importar backup",
@@ -1074,10 +1358,11 @@
       else { const map = new Map(clients.map((c) => [c.id, c])); valid.forEach((c) => map.set(c.id, c)); clients = [...map.values()]; }
       const cfg = data.config;
       if (cfg && typeof cfg === "object" && !Array.isArray(cfg)) {
+        const cur = getCfg(), str = (v, fb) => (typeof v === "string" ? v.slice(0, 80) : fb);
         store.set(KEYS.cfg, {
-          pix: typeof cfg.pix === "string" ? cfg.pix : getCfg().pix,
-          recebedor: typeof cfg.recebedor === "string" ? cfg.recebedor : getCfg().recebedor,
-          precos: { mensal: typeof cfg.precos?.mensal === "string" ? cfg.precos.mensal : getCfg().precos.mensal }
+          pixTipo: ["cpf", "phone", "email", "evp"].includes(cfg.pixTipo) ? cfg.pixTipo : cur.pixTipo,
+          pix: str(cfg.pix, cur.pix), recebedor: str(cfg.recebedor, cur.recebedor), cidade: str(cfg.cidade, cur.cidade),
+          precos: { mensal: str(cfg.precos?.mensal, cur.precos.mensal) }
         });
         loadSettings();
       }
