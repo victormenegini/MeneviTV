@@ -8,9 +8,14 @@ Rotas:
   POST /webhook/whatsapp   -> pronto para a Evolution API (desligado até configurar)
 
 Variáveis de ambiente:
-  LLM_API_KEY        (obrigatória) chave do Gemini ou da Groq
-  LLM_PROVIDER       "gemini" (padrão) ou "groq"
-  LLM_MODEL          opcional; padrão: gemini-3.5-flash-lite / llama-3.3-70b-versatile
+  GEMINI_API_KEY     chave do Google AI Studio
+  GROQ_API_KEY       chave da Groq (console.groq.com)
+                     -> configure uma ou as duas. Com as duas, se uma falhar o
+                        assistente tenta a outra automaticamente.
+  LLM_PROVIDER       qual tentar primeiro: "gemini" (padrão) ou "groq"
+  GEMINI_MODEL       opcional; padrão: gemini-3.5-flash-lite
+  GROQ_MODEL         opcional; padrão: openai/gpt-oss-120b
+  (LLM_API_KEY e LLM_MODEL antigos continuam funcionando para o provedor principal)
   ALLOWED_ORIGINS    ex.: "https://seuusuario.github.io,http://localhost:5500"
   WHATSAPP_NUMERO    padrão: 5511951360513
   PLANOS_TEXTO       opcional; padrão: "Plano Mensal: R$ 30,00 por mês"
@@ -27,7 +32,7 @@ Variáveis de ambiente:
 
 Rodar localmente:
   pip install -r requirements.txt
-  LLM_API_KEY=... uvicorn main:app --reload
+  GEMINI_API_KEY=... uvicorn main:app --reload
 """
 
 from __future__ import annotations
@@ -53,11 +58,23 @@ from pydantic import BaseModel, Field, field_validator
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("menevitv")
 
-LLM_API_KEY = os.getenv("LLM_API_KEY", "").strip()
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
-LLM_MODEL = os.getenv("LLM_MODEL", "").strip() or (
-    "gemini-3.5-flash-lite" if LLM_PROVIDER == "gemini" else "llama-3.3-70b-versatile"
-)
+if LLM_PROVIDER not in ("gemini", "groq"):
+    LLM_PROVIDER = "gemini"
+_legacy_key = os.getenv("LLM_API_KEY", "").strip()
+_legacy_model = os.getenv("LLM_MODEL", "").strip()
+PROVIDERS = {
+    "gemini": {
+        "key": os.getenv("GEMINI_API_KEY", "").strip() or (_legacy_key if LLM_PROVIDER == "gemini" else ""),
+        "model": os.getenv("GEMINI_MODEL", "").strip() or (_legacy_model if LLM_PROVIDER == "gemini" else "") or "gemini-3.5-flash-lite",
+    },
+    "groq": {
+        "key": os.getenv("GROQ_API_KEY", "").strip() or (_legacy_key if LLM_PROVIDER == "groq" else ""),
+        "model": os.getenv("GROQ_MODEL", "").strip() or (_legacy_model if LLM_PROVIDER == "groq" else "") or "openai/gpt-oss-120b",
+    },
+}
+# Ordem de tentativa: principal primeiro, depois a reserva (só os que têm chave)
+PROVIDER_ORDER = [p for p in (LLM_PROVIDER, "groq" if LLM_PROVIDER == "gemini" else "gemini") if PROVIDERS[p]["key"]]
 WHATSAPP_NUMERO = os.getenv("WHATSAPP_NUMERO", "5511951360513")
 WHATSAPP_EXIBICAO = "(11) 95136-0513"
 PLANOS_TEXTO = os.getenv("PLANOS_TEXTO", "Plano Mensal: R$ 30,00 por mês").strip()
@@ -143,8 +160,10 @@ app.add_middleware(
 )
 if not ALLOWED_ORIGINS:
     log.warning("ALLOWED_ORIGINS vazio: CORS aberto para qualquer origem. Configure em produção.")
-if not LLM_API_KEY:
-    log.warning("LLM_API_KEY não configurada: /chat responderá com a mensagem de contingência.")
+if PROVIDER_ORDER:
+    log.info("IA: %s", " -> ".join(f"{p} ({PROVIDERS[p]['model']})" for p in PROVIDER_ORDER))
+else:
+    log.warning("Nenhuma chave de IA configurada (GEMINI_API_KEY / GROQ_API_KEY): /chat responderá com a contingência.")
 
 # ---------------------------------------------------------------------------
 # Rate limit em memória (janela deslizante de 60s por IP)
@@ -224,7 +243,8 @@ def prepare_history(messages: list[ChatMessage]) -> list[ChatMessage]:
 
 
 async def ask_gemini(history: list[ChatMessage]) -> str:
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{LLM_MODEL}:generateContent"
+    cfg = PROVIDERS["gemini"]
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg['model']}:generateContent"
     payload = {
         "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [
@@ -235,9 +255,9 @@ async def ask_gemini(history: list[ChatMessage]) -> str:
         "generationConfig": {"temperature": 0.5, "maxOutputTokens": 1024},
     }
     # Só os modelos 2.5 aceitam desligar o "raciocínio" com thinkingBudget
-    if LLM_MODEL.startswith("gemini-2.5"):
+    if cfg["model"].startswith("gemini-2.5"):
         payload["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
-    r = await http.post(url, json=payload, headers={"x-goog-api-key": LLM_API_KEY})
+    r = await http.post(url, json=payload, headers={"x-goog-api-key": cfg["key"]})
     r.raise_for_status()
     data = r.json()
     parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
@@ -246,38 +266,41 @@ async def ask_gemini(history: list[ChatMessage]) -> str:
 
 
 async def ask_groq(history: list[ChatMessage]) -> str:
+    cfg = PROVIDERS["groq"]
     payload = {
-        "model": LLM_MODEL,
+        "model": cfg["model"],
         "messages": [{"role": "system", "content": SYSTEM_PROMPT}]
         + [{"role": m.role, "content": m.content} for m in history],
         "temperature": 0.5,
-        "max_tokens": 600,
+        "max_tokens": 1024,  # folga para modelos que "pensam" antes de responder
     }
     r = await http.post(
         "https://api.groq.com/openai/v1/chat/completions",
         json=payload,
-        headers={"Authorization": f"Bearer {LLM_API_KEY}"},
+        headers={"Authorization": f"Bearer {cfg['key']}"},
     )
     r.raise_for_status()
-    return r.json()["choices"][0]["message"]["content"].strip()
+    return (r.json()["choices"][0]["message"].get("content") or "").strip()
 
 
 async def ask_llm(messages: list[ChatMessage]) -> tuple[str, bool]:
-    """Retorna (resposta, falhou)."""
+    """Retorna (resposta, falhou). Tenta o provedor principal e, se falhar, a reserva."""
     history = prepare_history(messages)
-    if not history or not LLM_API_KEY:
-        if not LLM_API_KEY:
-            log.error("LLM_API_KEY não configurada")
+    if not history:
         return FALLBACK_REPLY, True
-    try:
-        reply = await (ask_groq(history) if LLM_PROVIDER == "groq" else ask_gemini(history))
-        if reply:
-            return reply, False
-        log.error("LLM devolveu resposta vazia (possível bloqueio de segurança)")
-    except httpx.HTTPStatusError as e:
-        log.error("LLM HTTP %s: %s", e.response.status_code, e.response.text[:500])
-    except Exception as e:  # timeout, rede, formato inesperado
-        log.error("LLM erro: %r", e)
+    if not PROVIDER_ORDER:
+        log.error("Nenhuma chave de IA configurada")
+        return FALLBACK_REPLY, True
+    for provider in PROVIDER_ORDER:
+        try:
+            reply = await (ask_groq(history) if provider == "groq" else ask_gemini(history))
+            if reply:
+                return reply, False
+            log.error("[%s] resposta vazia (possível bloqueio de segurança)", provider)
+        except httpx.HTTPStatusError as e:
+            log.error("[%s] HTTP %s: %s", provider, e.response.status_code, e.response.text[:500])
+        except Exception as e:  # timeout, rede, formato inesperado
+            log.error("[%s] erro: %r", provider, e)
     return FALLBACK_REPLY, True
 
 
