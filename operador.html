@@ -166,6 +166,24 @@
     .toast button { color: var(--accent); font-weight: 600; font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; }
     .toast button:hover { background: var(--accent-soft); }
 
+    /* ---------- Modal de confirmação ---------- */
+    .modal { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 20px; background: rgba(4,6,5,0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease); }
+    .modal.show { opacity: 1; pointer-events: auto; }
+    .modal-box { width: 100%; max-width: 400px; background: #111614; border: 1px solid var(--border-strong); border-radius: 18px; padding: 22px; box-shadow: 0 30px 80px -20px rgba(0,0,0,0.9); transform: translateY(10px) scale(0.97); transition: transform 0.35s var(--ease); }
+    .modal.show .modal-box { transform: none; }
+    .modal-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 14px; background: var(--accent-soft); color: var(--accent); }
+    .modal-icon.danger { background: var(--danger-soft); color: var(--danger); }
+    .modal-icon svg { width: 20px; height: 20px; }
+    .modal h3 { font-size: 1.02rem; font-weight: 600; margin-bottom: 6px; }
+    .modal p { color: var(--muted); font-size: 0.88rem; white-space: pre-line; }
+    .modal p b { color: var(--text); font-weight: 600; }
+    .modal .input { margin-top: 14px; }
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .btn-danger { background: var(--danger); color: #1F0606; }
+    .btn-danger:hover { background: #FB8B8B; }
+    .btn[disabled] { opacity: 0.4; pointer-events: none; }
+    .btn.armed { background: var(--danger-soft); color: var(--danger); border-color: rgba(248,113,113,0.45); }
+
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
@@ -330,11 +348,7 @@
               <div class="stack">
                 <div class="field"><label for="sPix">Chave PIX</label><input class="input mono" id="sPix" /></div>
                 <div class="field"><label for="sPixName">Nome do recebedor</label><input class="input" id="sPixName" /></div>
-                <div class="row c3">
-                  <div class="field"><label for="sPriceM">Mensal</label><input class="input" id="sPriceM" placeholder="R$ XX,XX" /></div>
-                  <div class="field"><label for="sPriceT">Trimestral</label><input class="input" id="sPriceT" placeholder="R$ XX,XX" /></div>
-                  <div class="field"><label for="sPriceS">Semestral</label><input class="input" id="sPriceS" placeholder="R$ XX,XX" /></div>
-                </div>
+                <div class="field"><label for="sPriceM">Valor do plano mensal</label><input class="input" id="sPriceM" placeholder="R$ 30,00" /></div>
                 <span class="hint">Salvo automaticamente neste navegador e incluído no backup.</span>
               </div>
             </details>
@@ -349,6 +363,16 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-icon" id="modalIcon"></div>
+      <h3 id="modalTitle"></h3>
+      <p id="modalText"></p>
+      <input class="input hidden" id="modalInput" autocomplete="off" spellcheck="false" />
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" class="hidden">Desfazer</button></div>
@@ -369,10 +393,10 @@
     ],
 
     // Dias de cada plano (usado no botão Renovar)
-    PLANOS: { mensal: { nome: "Mensal", dias: 30 }, trimestral: { nome: "Trimestral", dias: 90 }, semestral: { nome: "Semestral", dias: 180 } },
+    PLANOS: { mensal: { nome: "Mensal", dias: 30 } },
 
     // Valores iniciais das configurações de cobrança (depois editáveis na aba Clientes)
-    COBRANCA_PADRAO: { pix: "SUA-CHAVE-PIX", recebedor: "Seu Nome", precos: { mensal: "R$ XX,XX", trimestral: "R$ XX,XX", semestral: "R$ XX,XX" } },
+    COBRANCA_PADRAO: { pix: "SUA-CHAVE-PIX", recebedor: "Seu Nome", precos: { mensal: "R$ 30,00" } },
 
     // Bloqueio automático após X minutos sem atividade
     AUTO_BLOQUEIO_MIN: 30,
@@ -457,7 +481,7 @@
 
   // Telefone: só dígitos; adiciona 55 se vier com DDD (10 ou 11 dígitos)
   function normPhone(v) {
-    let d = String(v || "").replace(/\D/g, "");
+    let d = String(v || "").replace(/\D/g, "").replace(/^0+/, "");
     if (d.length === 10 || d.length === 11) d = "55" + d;
     return d;
   }
@@ -486,6 +510,41 @@
     toastTimer = setTimeout(() => { $("#toast").classList.remove("show"); undoFn = null; }, undo ? 6000 : 2600);
   }
   $("#toastUndo").addEventListener("click", () => { if (undoFn) undoFn(); undoFn = null; $("#toast").classList.remove("show"); });
+
+  /* Modal de confirmação: ask({...}) devolve o "value" do botão clicado, ou null se cancelar.
+     O foco começa sempre em "Cancelar", então um Enter acidental não confirma nada. */
+  const ICONS = {
+    danger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>'
+  };
+  let modalResolve = null;
+  function ask({ title, html, icon = "info", buttons, requireText = "" }) {
+    if (modalResolve) modalResolve(null);
+    const m = $("#modal"), inp = $("#modalInput");
+    $("#modalIcon").className = `modal-icon ${icon === "danger" ? "danger" : ""}`;
+    $("#modalIcon").innerHTML = ICONS[icon] || ICONS.info;
+    $("#modalTitle").textContent = title;
+    $("#modalText").innerHTML = html;
+    inp.value = ""; inp.classList.toggle("hidden", !requireText);
+    inp.placeholder = requireText ? `Digite ${requireText} para confirmar` : "";
+    const all = [{ label: "Cancelar", value: null, kind: "ghost" }, ...buttons];
+    $("#modalActions").innerHTML = all.map((b, i) => `<button type="button" class="btn btn-${b.kind || "ghost"}" data-i="${i}">${esc(b.label)}</button>`).join("");
+    const btns = $$("#modalActions button");
+    const gated = btns.filter((_, i) => all[i].needsText);
+    const checkGate = () => gated.forEach((b) => (b.disabled = inp.value.trim().toUpperCase() !== requireText));
+    if (requireText) { checkGate(); inp.oninput = checkGate; }
+    m.classList.add("show"); m.setAttribute("aria-hidden", "false");
+    return new Promise((resolve) => {
+      modalResolve = resolve;
+      const close = (val) => { m.classList.remove("show"); m.setAttribute("aria-hidden", "true"); modalResolve = null; document.removeEventListener("keydown", onKey, true); resolve(val); };
+      const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(null); } };
+      document.addEventListener("keydown", onKey, true);
+      btns.forEach((b, i) => b.addEventListener("click", () => close(all[i].value)));
+      m.onclick = (e) => { if (e.target === m) close(null); };
+      setTimeout(() => (requireText ? inp : btns[0]).focus(), 50);
+    });
+  }
 
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; }
@@ -548,9 +607,17 @@
       if (h === saved.hash) unlock(); else { lockError("Senha incorreta."); $("#lockPass").select(); }
     }
   });
-  $("#lockReset").addEventListener("click", () => {
-    if (!confirm("Para redefinir a senha, TODOS os dados salvos neste navegador (clientes e configurações) serão apagados.\n\nRecomendado: só faça isso se tiver um backup JSON.\n\nApagar e criar nova senha?")) return;
+  $("#lockReset").addEventListener("click", async () => {
+    const ok = await ask({
+      title: "Redefinir senha?",
+      icon: "danger",
+      html: "Por segurança, redefinir a senha <b>apaga todos os clientes e configurações</b> salvos neste navegador.\n\nSó continue se tiver um backup JSON para importar depois.",
+      requireText: "APAGAR",
+      buttons: [{ label: "Apagar tudo e redefinir", value: true, kind: "danger", needsText: true }]
+    });
+    if (!ok) return;
     Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+    sessionStorage.clear();
     location.reload();
   });
   function unlock() {
@@ -675,6 +742,14 @@
     catch { toast("Permita o acesso à área de transferência ou cole com Ctrl+V."); F.raw.focus(); }
   });
   $("#clearBtn").addEventListener("click", () => {
+    const btn = $("#clearBtn");
+    const hasData = [F.raw, F.user, F.pass, F.server, F.link, F.name, F.phone].some((el) => el.value.trim());
+    if (hasData && !btn.classList.contains("armed")) {
+      btn.classList.add("armed"); btn.textContent = "Toque de novo para limpar";
+      btn._t = setTimeout(() => { btn.classList.remove("armed"); btn.textContent = "Limpar tudo"; }, 3500);
+      return;
+    }
+    clearTimeout(btn._t); btn.classList.remove("armed"); btn.textContent = "Limpar tudo";
     [F.raw, F.user, F.pass, F.server, F.link, F.name, F.phone].forEach((el) => (el.value = ""));
     $$("[data-st]").forEach((t) => { t.className = "tag off"; t.textContent = "—"; });
     buildMessage(); F.raw.focus();
@@ -869,10 +944,10 @@
   function renderCRM() { renderStats(); renderList(); renderBackupNote(); }
 
   // Ações da lista (delegação)
-  $("#list").addEventListener("click", (e) => {
+  $("#list").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
-    const idx = clients.findIndex((c) => c.id === b.dataset.id); if (idx < 0) return;
-    const c = clients[idx];
+    const id = b.dataset.id;
+    const c = clients.find((x) => x.id === id); if (!c) return;
     const snapshot = JSON.parse(JSON.stringify(clients));
     const undo = () => { clients = snapshot; saveClients(); renderCRM(); };
 
@@ -880,17 +955,37 @@
       const dias = CONFIG.PLANOS[c.plano]?.dias || 30;
       // Renova a partir do vencimento atual; se já venceu, a partir de hoje
       const base = fromISO(c.vencimento) < today() ? today() : fromISO(c.vencimento);
-      c.vencimento = toISO(addDays(base, dias));
+      const nova = toISO(addDays(base, dias));
+      const ok = await ask({
+        title: "Confirmar renovação?",
+        icon: "ok",
+        html: `Pagamento recebido de <b>${esc(c.nome)}</b>?\n\nVencimento: ${dateBR(c.vencimento)} → <b>${dateBR(nova)}</b> (+${dias} dias)`,
+        buttons: [{ label: "Confirmar renovação", value: true, kind: "primary" }]
+      });
+      if (!ok) return;
+      const cur = clients.find((x) => x.id === id); if (!cur) return;
+      cur.vencimento = nova;
       saveClients(); renderCRM();
-      toast(`${c.nome}: renovado até ${dateBR(c.vencimento)}`, undo);
+      toast(`${cur.nome}: renovado até ${dateBR(nova)}`, undo);
     }
     if (b.dataset.act === "del") {
-      clients.splice(idx, 1); saveClients(); renderCRM();
+      const ok = await ask({
+        title: "Remover cliente?",
+        icon: "danger",
+        html: `<b>${esc(c.nome)}</b> · ${esc(fmtPhone(c.whatsapp))}\nserá removido da lista.\nVocê ainda pode desfazer logo em seguida.`,
+        buttons: [{ label: "Remover", value: true, kind: "danger" }]
+      });
+      if (!ok) return;
+      clients = clients.filter((x) => x.id !== id);
+      if ($("#cId").value === id) resetForm();   // estava editando esse cliente
+      saveClients(); renderCRM();
       toast(`${c.nome} removido`, undo);
     }
     if (b.dataset.act === "edit") {
       $("#cId").value = c.id; $("#cName").value = c.nome; $("#cPhone").value = fmtPhone(c.whatsapp);
-      $("#cDevice").value = c.dispositivo; $("#cPlan").value = c.plano || "mensal"; $("#cDue").value = c.vencimento; $("#cNote").value = c.obs || "";
+      $("#cDevice").value = CONFIG.PERFIS[c.dispositivo] ? c.dispositivo : Object.keys(CONFIG.PERFIS)[0];
+      $("#cPlan").value = CONFIG.PLANOS[c.plano] ? c.plano : "mensal";
+      $("#cDue").value = c.vencimento; $("#cNote").value = c.obs || "";
       $("#formTitle").textContent = "Editar cliente"; $("#cSave").textContent = "Salvar alterações"; $("#cCancel").classList.remove("hidden");
       $("#cName").focus(); window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -905,19 +1000,31 @@
   $("#due30").addEventListener("click", () => { $("#cDue").value = toISO(addDays(today(), CONFIG.PLANOS[$("#cPlan").value]?.dias || 30)); });
   $("#cPlan").addEventListener("change", () => { if (!$("#cId").value) $("#cDue").value = toISO(addDays(today(), CONFIG.PLANOS[$("#cPlan").value]?.dias || 30)); });
 
-  $("#cForm").addEventListener("submit", (e) => {
+  $("#cForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const nome = $("#cName").value.trim();
+    if (!nome) { toast("Preencha o nome."); $("#cName").focus(); return; }
     const phone = normPhone($("#cPhone").value);
-    if (phone.length < 12) { toast("WhatsApp inválido: use DDD + número."); $("#cPhone").focus(); return; }
-    const data = { nome: $("#cName").value.trim(), whatsapp: phone, dispositivo: $("#cDevice").value, plano: $("#cPlan").value, vencimento: $("#cDue").value, obs: $("#cNote").value.trim() };
+    if (!/^55\d{10,11}$/.test(phone) && !/^\d{12,15}$/.test(phone)) { toast("WhatsApp inválido: use DDD + número."); $("#cPhone").focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test($("#cDue").value)) { toast("Informe a data de vencimento."); $("#cDue").focus(); return; }
+    const data = { nome, whatsapp: phone, dispositivo: $("#cDevice").value, plano: $("#cPlan").value, vencimento: $("#cDue").value, obs: $("#cNote").value.trim() };
     const id = $("#cId").value;
-    if (id) {
-      const c = clients.find((x) => x.id === id); Object.assign(c, data);
+    const existing = id && clients.find((x) => x.id === id);
+    const dup = clients.find((c) => c.whatsapp === phone && c.id !== id);
+    if (dup) {
+      const ok = await ask({
+        title: "WhatsApp já cadastrado",
+        html: `Esse número já pertence a <b>${esc(dup.nome)}</b>.\nSalvar mesmo assim?`,
+        buttons: [{ label: "Salvar mesmo assim", value: true, kind: "primary" }]
+      });
+      if (!ok) return;
+    }
+    if (existing) {
+      Object.assign(existing, data);
       toast("Cliente atualizado");
     } else {
-      if (clients.some((c) => c.whatsapp === phone) && !confirm("Já existe um cliente com esse WhatsApp. Adicionar mesmo assim?")) return;
       clients.push({ id: uid(), criadoEm: new Date().toISOString(), ...data });
-      toast("Cliente adicionado");
+      toast(id ? "Cliente não encontrado, salvo como novo" : "Cliente adicionado");
     }
     saveClients(); resetForm(); renderCRM();
   });
@@ -927,10 +1034,10 @@
   function loadSettings() {
     const c = getCfg();
     $("#sPix").value = c.pix; $("#sPixName").value = c.recebedor;
-    $("#sPriceM").value = c.precos.mensal; $("#sPriceT").value = c.precos.trimestral; $("#sPriceS").value = c.precos.semestral;
+    $("#sPriceM").value = c.precos.mensal;
   }
-  ["#sPix", "#sPixName", "#sPriceM", "#sPriceT", "#sPriceS"].forEach((s) => $(s).addEventListener("input", () => {
-    store.set(KEYS.cfg, { pix: $("#sPix").value.trim(), recebedor: $("#sPixName").value.trim(), precos: { mensal: $("#sPriceM").value.trim(), trimestral: $("#sPriceT").value.trim(), semestral: $("#sPriceS").value.trim() } });
+  ["#sPix", "#sPixName", "#sPriceM"].forEach((s) => $(s).addEventListener("input", () => {
+    store.set(KEYS.cfg, { pix: $("#sPix").value.trim(), recebedor: $("#sPixName").value.trim(), precos: { mensal: $("#sPriceM").value.trim() } });
     renderList();
   }));
 
@@ -953,15 +1060,29 @@
       const list = Array.isArray(data) ? data : data.clientes;
       if (!Array.isArray(list)) throw new Error("formato");
       const valid = list.filter((c) => c && typeof c.nome === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.vencimento || ""))
-        .map((c) => ({ id: c.id || uid(), nome: c.nome, whatsapp: normPhone(c.whatsapp), dispositivo: c.dispositivo || "tv_a", plano: c.plano || "mensal", vencimento: c.vencimento, obs: c.obs || "", criadoEm: c.criadoEm || new Date().toISOString() }));
+        .map((c) => ({ id: String(c.id || uid()), nome: c.nome.trim().slice(0, 80), whatsapp: normPhone(c.whatsapp), dispositivo: c.dispositivo || "tv_a", plano: c.plano || "mensal", vencimento: c.vencimento, obs: typeof c.obs === "string" ? c.obs.slice(0, 120) : "", criadoEm: c.criadoEm || new Date().toISOString() }));
       if (!valid.length) throw new Error("vazio");
-      const replace = confirm(`${valid.length} cliente(s) encontrados no arquivo.\n\nOK = SUBSTITUIR a lista atual\nCancelar = MESCLAR com a lista atual`);
+      const mode = await ask({
+        title: "Importar backup",
+        html: `O arquivo tem <b>${valid.length} cliente(s)</b>. Você tem ${clients.length} cadastrado(s) agora.\n\n<b>Mesclar</b>: junta as duas listas (recomendado).\n<b>Substituir</b>: troca a lista atual pela do arquivo.`,
+        buttons: [{ label: "Substituir", value: "replace", kind: "ghost" }, { label: "Mesclar", value: "merge", kind: "primary" }]
+      });
+      if (!mode) return;
       const snapshot = JSON.parse(JSON.stringify(clients));
-      if (replace) clients = valid;
+      const cfgSnapshot = store.get(KEYS.cfg, null);
+      if (mode === "replace") clients = valid;
       else { const map = new Map(clients.map((c) => [c.id, c])); valid.forEach((c) => map.set(c.id, c)); clients = [...map.values()]; }
-      if (data.config) { store.set(KEYS.cfg, data.config); loadSettings(); }
+      const cfg = data.config;
+      if (cfg && typeof cfg === "object" && !Array.isArray(cfg)) {
+        store.set(KEYS.cfg, {
+          pix: typeof cfg.pix === "string" ? cfg.pix : getCfg().pix,
+          recebedor: typeof cfg.recebedor === "string" ? cfg.recebedor : getCfg().recebedor,
+          precos: { mensal: typeof cfg.precos?.mensal === "string" ? cfg.precos.mensal : getCfg().precos.mensal }
+        });
+        loadSettings();
+      }
       saveClients(); renderCRM();
-      toast(`Importação concluída (${valid.length})`, () => { clients = snapshot; saveClients(); renderCRM(); });
+      toast(`Importação concluída (${valid.length})`, () => { clients = snapshot; store.set(KEYS.cfg, cfgSnapshot); loadSettings(); saveClients(); renderCRM(); });
     } catch { toast("Arquivo inválido. Use um backup exportado por esta página."); }
   });
 
