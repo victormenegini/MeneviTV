@@ -178,59 +178,75 @@
     .hero-actions .btn { width: 100%; max-width: 320px; }
     @media (min-width: 560px) { .hero-actions .btn { width: auto; } }
 
-    /* Vitrine do hero: TV + celular com interface ilustrativa */
-    .showcase { position: relative; max-width: 820px; margin: 72px auto 0; display: flex; align-items: flex-end; justify-content: center; gap: 18px; }
+    /* Vitrine do hero: TV + celular com um catálogo ilustrado (arte original, gerada em SVG) */
+    .showcase { position: relative; max-width: 860px; margin: 72px auto 0; text-align: left; display: flex; align-items: flex-end; justify-content: center; gap: 18px; }
     .device-tv, .device-phone {
       position: relative; overflow: hidden;
-      background: linear-gradient(180deg, #0F1513, #0B100E);
+      background: #07090A;
       border: 1px solid var(--border-strong);
-      box-shadow: 0 40px 80px -30px rgba(0,0,0,0.9), 0 0 0 6px rgba(255,255,255,0.015);
+      box-shadow: 0 40px 80px -40px rgba(0,0,0,0.9), 0 0 0 6px rgba(255,255,255,0.015);
     }
-    .device-tv { width: 76%; aspect-ratio: 16 / 9.6; border-radius: 16px; padding: clamp(10px, 2.4vw, 22px); animation: float 8s var(--ease) infinite; }
-    .device-phone { width: 19%; min-width: 72px; aspect-ratio: 9 / 19; border-radius: 22px; padding: clamp(10px, 2.4vw, 18px) clamp(7px, 1.6vw, 12px); animation: float 8s var(--ease) infinite; animation-delay: -4s; }
+    .device-tv { width: 78%; aspect-ratio: 16 / 9; border-radius: 16px; padding: 1.2%; animation: float 9s var(--ease) infinite; container-type: inline-size; }
+    .device-phone { width: 20%; min-width: 76px; aspect-ratio: 9 / 17; border-radius: 24px; padding: 3%; animation: float 9s var(--ease) infinite; animation-delay: -4.5s; container-type: inline-size; }
     @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-    .ui-top { display: flex; align-items: center; gap: 2%; margin-bottom: 3.2%; }
-    .ui-top b { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); flex-shrink: 0; }
-    .ui-top i { height: 5px; border-radius: 4px; background: rgba(255,255,255,0.12); }
-    .ui-top i:nth-of-type(1) { width: 11%; background: rgba(255,255,255,0.3); }
-    .ui-top i:nth-of-type(2) { width: 8%; } .ui-top i:nth-of-type(3) { width: 9%; }
-    .ui-top u { margin-left: auto; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
-    .ui-feature {
-      position: relative; height: 50%; border-radius: 10px; overflow: hidden;
-      background: radial-gradient(80% 120% at 85% 20%, rgba(34,197,94,0.35), transparent 60%),
-                  linear-gradient(120deg, #0E2A1D 0%, #10261F 45%, #16222E 100%);
-    }
-    .ui-feature::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.07) 50%, transparent 65%); transform: translateX(-100%); animation: sheen 7s var(--ease) infinite; }
-    .ui-copy { position: absolute; left: 5%; bottom: 12%; width: 45%; display: flex; flex-direction: column; gap: 7px; }
-    .ui-copy i { display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.55); }
-    .ui-copy i:nth-child(1) { width: 70%; height: 10px; background: rgba(255,255,255,0.85); }
-    .ui-copy i:nth-child(2) { width: 90%; background: rgba(255,255,255,0.25); }
-    .ui-play { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-    .ui-play span { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; box-shadow: 0 0 16px rgba(34,197,94,0.6); }
-    .ui-play span::after { content: ""; border-left: 7px solid #04140A; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; margin-left: 2px; }
-    .ui-play em { width: 40px; height: 6px; border-radius: 4px; background: rgba(255,255,255,0.3); }
-    .ui-label { height: 5px; width: 16%; border-radius: 4px; background: rgba(255,255,255,0.22); margin: 4% 0 2.4%; }
-    .ui-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.4%; }
-    .ui-row i { aspect-ratio: 16 / 10; border-radius: 7px; animation: focus 10s var(--ease) infinite; }
-    .ui-row i:nth-child(1) { background: linear-gradient(135deg, #1C3B2E, #0F2219); animation-delay: 0s; }
-    .ui-row i:nth-child(2) { background: linear-gradient(135deg, #1E2B3B, #111A24); animation-delay: 2s; }
-    .ui-row i:nth-child(3) { background: linear-gradient(135deg, #2A2A3D, #15151F); animation-delay: 4s; }
-    .ui-row i:nth-child(4) { background: linear-gradient(135deg, #173A33, #0D1F1B); animation-delay: 6s; }
-    .ui-row i:nth-child(5) { background: linear-gradient(135deg, #2B3424, #161C12); animation-delay: 8s; }
-    /* Foco percorrendo os cards, como a navegação pelo controle remoto */
-    @keyframes focus { 0%, 18% { box-shadow: 0 0 0 2px var(--accent), 0 0 18px rgba(34,197,94,0.45); transform: scale(1.06); } 22%, 100% { box-shadow: 0 0 0 0 transparent; transform: scale(1); } }
-    .device-phone .ui-top { margin-bottom: 10%; }
-    .device-phone .ui-top i:nth-of-type(n+2) { display: none; }
-    .device-phone .ui-top i:nth-of-type(1) { width: 40%; }
-    .device-phone .ui-feature { height: 34%; border-radius: 9px; }
-    .device-phone .ui-copy { gap: 4px; width: 70%; }
-    .device-phone .ui-copy i:nth-child(2), .device-phone .ui-play em { display: none; }
-    .device-phone .ui-play span { width: 14px; height: 14px; }
-    .device-phone .ui-play span::after { border-left-width: 5px; border-top-width: 3px; border-bottom-width: 3px; }
-    .device-phone .ui-label { width: 45%; margin: 12% 0 7%; }
-    .device-phone .ui-row { grid-template-columns: 1fr 1fr; gap: 7%; }
-    .device-phone .ui-row i { aspect-ratio: 3 / 4; animation: none; }
-    .device-phone .ui-row i:nth-child(5) { display: none; }
+    .scr { position: relative; width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: #0A0D0C; display: flex; flex-direction: column; }
+    .device-phone .scr { border-radius: 18px; }
+
+    /* Barra superior do "app" */
+    .ui-nav { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 2.6cqw; padding: 2cqw 3cqw; font-size: 1.55cqw; color: rgba(255,255,255,0.65); background: linear-gradient(180deg, rgba(0,0,0,0.65), transparent); }
+    .ui-nav b { font-size: 1.9cqw; color: #fff; font-weight: 700; letter-spacing: -0.02em; margin-right: 1cqw; }
+    .ui-nav b span { color: var(--accent); }
+    .ui-nav i { font-style: normal; }
+    .ui-nav i.on { color: #fff; font-weight: 600; }
+    .ui-nav .sp { margin-left: auto; width: 2cqw; height: 2cqw; border: 0.25cqw solid rgba(255,255,255,0.7); border-radius: 50%; }
+    .ui-nav .av { width: 2.6cqw; height: 2.6cqw; border-radius: 0.7cqw; background: linear-gradient(135deg, #22C55E, #0E7490); }
+    .device-phone .ui-nav { font-size: 6cqw; padding: 6cqw 7cqw; gap: 4cqw; }
+    .device-phone .ui-nav b { font-size: 7.5cqw; }
+    .device-phone .ui-nav i { display: none; }
+    .device-phone .ui-nav .sp { width: 7cqw; height: 7cqw; border-width: 1cqw; }
+    .device-phone .ui-nav .av { width: 9cqw; height: 9cqw; border-radius: 2.5cqw; }
+
+    /* Destaque com troca automática de cenas */
+    .feat { position: relative; height: 64%; flex-shrink: 0; overflow: hidden; }
+    .device-phone .feat { height: 56%; }
+    .feat-art { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s var(--ease); }
+    .feat-art.on { opacity: 1; }
+    .feat-art svg { width: 100%; height: 100%; display: block; transform-origin: 65% 50%; }
+    .feat-art.on svg { animation: kenburns 7s ease-out both; }
+    @keyframes kenburns { from { transform: scale(1.14); } to { transform: scale(1); } }
+    .feat-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,8,7,0.85) 0%, rgba(6,8,7,0.35) 45%, transparent 70%), linear-gradient(0deg, #0A0D0C 0%, transparent 35%); }
+    .device-phone .feat-shade { background: linear-gradient(0deg, #0A0D0C 0%, rgba(10,13,12,0.4) 45%, transparent 75%); }
+    .feat-info { position: absolute; left: 3.4cqw; bottom: 3.4cqw; width: 52%; color: #fff; }
+    .device-phone .feat-info { left: 7cqw; right: 7cqw; bottom: 5cqw; width: auto; }
+    .chip-g { display: inline-block; font-size: 1.25cqw; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #86EFAC; margin-bottom: 0.8cqw; }
+    .feat-info h4 { font-size: 4.4cqw; line-height: 1; font-weight: 700; letter-spacing: -0.035em; margin-bottom: 1cqw; text-shadow: 0 0.4cqw 2cqw rgba(0,0,0,0.5); }
+    .feat-info p { font-size: 1.4cqw; color: rgba(255,255,255,0.7); margin-bottom: 1.8cqw; }
+    .feat-btns { display: flex; gap: 1cqw; }
+    .feat-btns span { font-size: 1.4cqw; font-weight: 600; padding: 0.9cqw 1.8cqw; border-radius: 0.8cqw; white-space: nowrap; }
+    .b-play { background: #fff; color: #050706; }
+    .b-list { background: rgba(255,255,255,0.14); color: #fff; backdrop-filter: blur(4px); }
+    .device-phone .chip-g { font-size: 4.6cqw; margin-bottom: 2cqw; }
+    .device-phone .feat-info h4 { font-size: 11cqw; margin-bottom: 2.5cqw; }
+    .device-phone .feat-info p { display: none; }
+    .device-phone .feat-btns span { font-size: 5cqw; padding: 2.6cqw 5cqw; border-radius: 2.6cqw; }
+    .device-phone .b-list { display: none; }
+    .feat-dots { position: absolute; right: 3cqw; bottom: 3.6cqw; display: flex; gap: 0.6cqw; }
+    .feat-dots i { width: 0.8cqw; height: 0.8cqw; border-radius: 1cqw; background: rgba(255,255,255,0.35); transition: width 0.5s var(--ease), background 0.5s; }
+    .feat-dots i.on { width: 2.4cqw; background: #fff; }
+    .device-phone .feat-dots { display: none; }
+
+    /* Fileira de títulos */
+    .row-label { font-size: 1.6cqw; font-weight: 600; color: #fff; padding: 0.6cqw 3.4cqw 1.2cqw; }
+    .device-phone .row-label { font-size: 5.4cqw; padding: 3cqw 7cqw 3cqw; }
+    .posters { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2cqw; padding: 0 3.4cqw; }
+    .device-phone .posters { grid-template-columns: 1fr 1fr; gap: 3.5cqw; padding: 0 7cqw; }
+    .poster { position: relative; aspect-ratio: 16 / 10; border-radius: 0.9cqw; overflow: hidden; background: #111; animation: focus 12.5s var(--ease) infinite; }
+    .poster svg { width: 100%; height: 100%; display: block; }
+    .device-phone .poster { border-radius: 3cqw; animation: none; }
+    .poster:nth-child(1) { animation-delay: 0s; } .poster:nth-child(2) { animation-delay: 2.5s; } .poster:nth-child(3) { animation-delay: 5s; }
+    .poster:nth-child(4) { animation-delay: 7.5s; } .poster:nth-child(5) { animation-delay: 10s; }
+    /* Foco percorrendo os títulos, como a navegação pelo controle remoto */
+    @keyframes focus { 0%, 16% { box-shadow: 0 0 0 0.3cqw #fff, 0 0.8cqw 2.4cqw rgba(0,0,0,0.6); transform: scale(1.07); z-index: 2; } 20%, 100% { box-shadow: 0 0 0 0 transparent; transform: scale(1); z-index: 1; } }
     .float-chip {
       position: absolute; z-index: 2; display: flex; align-items: center; gap: 8px;
       padding: 8px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 500; color: var(--text);
@@ -240,9 +256,9 @@
       animation: float 6s var(--ease) infinite;
     }
     .float-chip.c1 { top: -5%; left: 0; }
-    .float-chip.c2 { bottom: 10%; right: 22%; animation-delay: -3s; }
+    .float-chip.c2 { bottom: 6%; right: 18%; animation-delay: -3s; }
     .float-chip svg { width: 14px; height: 14px; color: var(--accent); }
-    @media (max-width: 560px) { .float-chip { font-size: 0.68rem; padding: 6px 10px; } .float-chip.c1 { top: -12%; } .float-chip.c2 { right: 18%; bottom: -6%; } .showcase { gap: 10px; } }
+    @media (max-width: 560px) { .showcase { display: block; margin-bottom: 40px; } .device-tv { width: 100%; } .device-phone { position: absolute; right: -6px; bottom: -34px; width: 25%; z-index: 2; box-shadow: 0 20px 40px -10px rgba(0,0,0,0.9), 0 0 0 4px #090C0B; } .float-chip.c2 { display: none; } .float-chip { font-size: 0.68rem; padding: 6px 10px; } .float-chip.c1 { top: -12%; } .float-chip.c2 { right: 18%; bottom: -6%; } .showcase { gap: 10px; } }
     @keyframes sheen { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 
     /* =========================================================
@@ -684,16 +700,27 @@
         <div class="showcase reveal" style="--i:4" aria-hidden="true">
           <div class="float-chip c1"><span class="pulse"></span>Qualidade ajustada à sua internet</div>
           <div class="device-tv">
-            <div class="ui-top"><b></b><i></i><i></i><i></i><u></u></div>
-            <div class="ui-feature"><div class="ui-copy"><i></i><i></i><div class="ui-play"><span></span><em></em></div></div></div>
-            <div class="ui-label"></div>
-            <div class="ui-row"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="scr">
+              <div class="ui-nav"><b>Menevi<span>TV</span></b><i>Início</i><i class="on">Filmes</i><i>Séries</i><i>Ao vivo</i><span class="sp"></span><span class="av"></span></div>
+              <div class="feat" data-feat>
+                <div class="feat-shade"></div>
+                <div class="feat-info"><span class="chip-g" data-f="genre"></span><h4 data-f="title"></h4><p data-f="meta"></p><div class="feat-btns"><span class="b-play">▶ Assistir</span><span class="b-list">+ Minha lista</span></div></div>
+                <div class="feat-dots"><i></i><i></i><i></i></div>
+              </div>
+              <div class="row-label">Em alta hoje</div>
+              <div class="posters" data-posters="5"></div>
+            </div>
           </div>
           <div class="device-phone">
-            <div class="ui-top"><b></b><i></i><i></i><i></i></div>
-            <div class="ui-feature"><div class="ui-copy"><i></i><i></i><div class="ui-play"><span></span><em></em></div></div></div>
-            <div class="ui-label"></div>
-            <div class="ui-row"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="scr">
+              <div class="ui-nav"><b>Menevi<span>TV</span></b><span class="sp"></span><span class="av"></span></div>
+              <div class="feat" data-feat>
+                <div class="feat-shade"></div>
+                <div class="feat-info"><span class="chip-g" data-f="genre"></span><h4 data-f="title"></h4><p data-f="meta"></p><div class="feat-btns"><span class="b-play">▶ Assistir</span><span class="b-list">+ Minha lista</span></div></div>
+              </div>
+              <div class="row-label">Em alta</div>
+              <div class="posters" data-posters="4"></div>
+            </div>
           </div>
           <div class="float-chip c2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>TV e celular, mesma conta</div>
         </div>
@@ -1028,6 +1055,139 @@
   const ICON_WA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/></svg>';
 
   document.getElementById("year").textContent = new Date().getFullYear();
+
+  /* =================================================================
+     VITRINE DO TOPO — ilustrações originais em SVG (sem imagens de terceiros)
+     Títulos e artes são fictícios, criados só para ilustrar a experiência.
+     ================================================================= */
+  (() => {
+    let uid = 0;
+    const rnd = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // aleatório determinístico
+    const stars = (r, n, w, h, maxY, op = 0.8) => Array.from({ length: n }, () => `<circle cx="${(r() * w).toFixed(1)}" cy="${(r() * maxY).toFixed(1)}" r="${(r() * 1.4 + 0.3).toFixed(2)}" fill="#fff" opacity="${(r() * op + 0.15).toFixed(2)}"/>`).join("");
+    const svg = (vb, body) => `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+
+    // ---------- Cenas grandes (800 x 400) ----------
+    const SCENES = {
+      mountains() {
+        const k = ++uid;
+        return svg("0 0 800 400", `
+          <defs><linearGradient id="m${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B1036"/><stop offset=".45" stop-color="#7A2F5A"/><stop offset=".78" stop-color="#F08A4B"/><stop offset="1" stop-color="#FFD18A"/></linearGradient>
+          <radialGradient id="g${k}"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".5" stop-color="#FFB86B" stop-opacity=".6"/><stop offset="1" stop-color="#FFB86B" stop-opacity="0"/></radialGradient></defs>
+          <rect width="800" height="400" fill="url(#m${k})"/>${stars(rnd(7), 40, 800, 400, 120, 0.6)}
+          <circle cx="560" cy="245" r="150" fill="url(#g${k})"/><circle cx="560" cy="245" r="44" fill="#FFE6A8"/>
+          <path d="M300 110q7-7 14 0q7-7 14 0M350 90q5-5 10 0q5-5 10 0M270 135q5-5 10 0q5-5 10 0" stroke="#3A1838" stroke-width="2.5" fill="none"/>
+          <path d="M0 290L110 205L210 255L335 160L465 245L560 195L690 255L800 185V400H0Z" fill="#5A2650" opacity=".85"/>
+          <path d="M0 335L95 285L205 318L320 255L440 325L550 275L670 330L800 288V400H0Z" fill="#2E1633"/>
+          <path d="M0 372L160 330L300 366L460 318L610 360L800 326V400H0Z" fill="#120A17"/>`);
+      },
+      city() {
+        const k = ++uid, r = rnd(42);
+        let b = "", x = 0;
+        while (x < 800) {
+          const w = 34 + r() * 46, h = 90 + r() * 190, y = 330 - h;
+          b += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${r() > 0.5 ? "#140A2A" : "#1B0F36"}"/>`;
+          for (let wy = y + 10; wy < 320; wy += 14) for (let wx = x + 6; wx < x + w - 8; wx += 10)
+            if (r() > 0.62) b += `<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="4" height="6" fill="${r() > 0.7 ? "#FF5FD2" : r() > 0.5 ? "#5FE1FF" : "#FFD27A"}" opacity="${(0.5 + r() * 0.5).toFixed(2)}"/>`;
+          x += w + 4;
+        }
+        return svg("0 0 800 400", `
+          <defs><linearGradient id="c${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090418"/><stop offset=".6" stop-color="#2B0F4A"/><stop offset="1" stop-color="#6A1B6E"/></linearGradient>
+          <linearGradient id="n${k}" x1="0" x2="1"><stop offset="0" stop-color="#FF4FD8"/><stop offset="1" stop-color="#3FE0FF"/></linearGradient></defs>
+          <rect width="800" height="400" fill="url(#c${k})"/>${stars(rnd(3), 50, 800, 400, 150, 0.7)}
+          <circle cx="640" cy="85" r="30" fill="#F5E9FF" opacity=".9"/><circle cx="640" cy="85" r="60" fill="#F5E9FF" opacity=".08"/>
+          ${b}<rect y="330" width="800" height="70" fill="#07030F"/><rect y="329" width="800" height="3" fill="url(#n${k})"/>
+          <rect y="332" width="800" height="40" fill="url(#n${k})" opacity=".12"/>`);
+      },
+      ocean() {
+        const k = ++uid;
+        let refl = ""; for (let i = 0; i < 9; i++) refl += `<rect x="${400 - (60 - i * 5)}" y="${262 + i * 14}" width="${(60 - i * 5) * 2}" height="3" rx="1.5" fill="#CFE8FF" opacity="${(0.7 - i * 0.07).toFixed(2)}"/>`;
+        return svg("0 0 800 400", `
+          <defs><linearGradient id="o${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020817"/><stop offset=".55" stop-color="#0B2A4A"/><stop offset="1" stop-color="#1F5C78"/></linearGradient>
+          <linearGradient id="s${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A3350"/><stop offset="1" stop-color="#010A14"/></linearGradient>
+          <radialGradient id="l${k}"><stop offset="0" stop-color="#E8F4FF" stop-opacity=".5"/><stop offset="1" stop-color="#E8F4FF" stop-opacity="0"/></radialGradient></defs>
+          <rect width="800" height="255" fill="url(#o${k})"/>${stars(rnd(11), 80, 800, 400, 220)}
+          <circle cx="400" cy="120" r="110" fill="url(#l${k})"/><circle cx="400" cy="120" r="38" fill="#EAF5FF"/>
+          <path d="M0 255H800V400H0Z" fill="url(#s${k})"/>${refl}
+          <path d="M0 300q40-10 80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0" stroke="#3B7EA1" stroke-width="2" fill="none" opacity=".35"/>
+          <path d="M0 345q50-12 100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0" stroke="#3B7EA1" stroke-width="2" fill="none" opacity=".25"/>
+          <path d="M120 255l40-24 30 24z M640 255l22-12 18 12z" fill="#06121F"/>`);
+      }
+    };
+    const FEATURED = [
+      { scene: "mountains", genre: "Aventura", title: "Horizonte Dourado", meta: "2026 · 2h 04min · 4K" },
+      { scene: "city", genre: "Ficção científica", title: "Cidade Neon", meta: "Série · 2 temporadas · 4K" },
+      { scene: "ocean", genre: "Drama", title: "Maré Noturna", meta: "2025 · 1h 52min · Full HD" }
+    ];
+
+    // ---------- Miniaturas (320 x 200) ----------
+    const title = (t, k, badge) => `
+      <defs><linearGradient id="t${k}" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></linearGradient></defs>
+      <rect width="320" height="200" fill="url(#t${k})"/>
+      <text x="16" y="178" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="25" font-weight="800" fill="#fff" letter-spacing="-0.5">${t}</text>
+      ${badge ? `<rect x="14" y="14" width="${badge.length * 8.5 + 16}" height="22" rx="5" fill="${badge === "NOVO" ? "#22C55E" : "#fff"}"/><text x="22" y="30" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="12" font-weight="800" fill="#050706">${badge}</text>` : ""}`;
+    const THUMBS = [
+      () => { const k = ++uid; return svg("0 0 320 200", `
+        <defs><linearGradient id="a${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050816"/><stop offset="1" stop-color="#1E1150"/></linearGradient>
+        <linearGradient id="p${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A5B"/><stop offset="1" stop-color="#7B2FC9"/></linearGradient></defs>
+        <rect width="320" height="200" fill="url(#a${k})"/>${stars(rnd(5), 45, 320, 200, 200)}
+        <circle cx="200" cy="88" r="52" fill="url(#p${k})"/>
+        <ellipse cx="200" cy="88" rx="92" ry="17" fill="none" stroke="#FFD7A8" stroke-width="4" opacity=".75" transform="rotate(-14 200 88)"/>
+        <circle cx="70" cy="50" r="9" fill="#9AD8FF" opacity=".8"/>${title("Órbita", k, "4K")}`); },
+      () => { const k = ++uid; let trees = ""; const r = rnd(9);
+        [["#0F3B28", 120, 26], ["#0B2C1E", 150, 32], ["#071E14", 182, 40]].forEach(([c, base, s]) => { for (let x = -10; x < 330; x += s * 0.9) { const h = s * (1.6 + r()); trees += `<path d="M${x} ${base}L${x + s / 2} ${base - h}L${x + s} ${base}Z" fill="${c}"/>`; } trees += `<rect y="${base}" width="320" height="${200 - base}" fill="${c}"/>`; });
+        return svg("0 0 320 200", `
+        <defs><linearGradient id="f${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFF5D9"/><stop offset=".6" stop-color="#4FA77A"/><stop offset="1" stop-color="#1A5A3C"/></linearGradient></defs>
+        <rect width="320" height="200" fill="url(#f${k})"/><circle cx="240" cy="55" r="26" fill="#FFFBEA" opacity=".9"/>${trees}
+        <rect y="100" width="320" height="30" fill="#E8FFF0" opacity=".12"/>${title("Floresta Viva", k, "NOVO")}`); },
+      () => { const k = ++uid; return svg("0 0 320 200", `
+        <defs><linearGradient id="d${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9F5A"/><stop offset="1" stop-color="#E2483B"/></linearGradient></defs>
+        <rect width="320" height="200" fill="url(#d${k})"/><circle cx="110" cy="95" r="48" fill="#FFF1C9"/>
+        <path d="M0 130Q80 100 160 128T320 118V200H0Z" fill="#B8432F"/><path d="M0 160Q90 130 190 158T320 150V200H0Z" fill="#7C2A24"/>
+        <path d="M250 128l3-20 3 20M248 116h10" stroke="#5A1D18" stroke-width="3" fill="none"/>${title("Sol de Fogo", k)}`); },
+      () => { const k = ++uid; let dash = ""; for (let i = 0; i < 6; i++) { const y = 112 + i * i * 3 + i * 8, w = 2 + i * 1.6; dash += `<rect x="${160 - w / 2}" y="${y}" width="${w}" height="${4 + i * 3}" fill="#F5D76E" opacity=".9"/>`; }
+        return svg("0 0 320 200", `
+        <defs><linearGradient id="r${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C0A1E"/><stop offset=".55" stop-color="#2A1240"/><stop offset="1" stop-color="#090910"/></linearGradient></defs>
+        <rect width="320" height="200" fill="url(#r${k})"/>${stars(rnd(21), 30, 320, 200, 90, 0.5)}
+        <path d="M150 108H170L320 200H0Z" fill="#1A1A26"/>${dash}
+        <circle cx="140" cy="150" r="6" fill="#FF3B3B"/><circle cx="180" cy="150" r="6" fill="#FF3B3B"/>
+        <circle cx="140" cy="150" r="16" fill="#FF3B3B" opacity=".25"/><circle cx="180" cy="150" r="16" fill="#FF3B3B" opacity=".25"/>
+        <path d="M20 60h60M240 80h70M30 90h40" stroke="#5FE1FF" stroke-width="2" opacity=".5"/>${title("Pista Noturna", k, "TOP 10")}`); },
+      () => { const k = ++uid; return svg("0 0 320 200", `
+        <defs><linearGradient id="b${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020617"/><stop offset="1" stop-color="#0B2340"/></linearGradient>
+        <filter id="z${k}"><feGaussianBlur stdDeviation="6"/></filter></defs>
+        <rect width="320" height="200" fill="url(#b${k})"/>${stars(rnd(33), 50, 320, 200, 140)}
+        <path d="M-20 90Q60 20 140 70T320 40" stroke="#34F5A4" stroke-width="22" fill="none" opacity=".55" filter="url(#z${k})"/>
+        <path d="M-20 110Q90 50 170 95T340 70" stroke="#3FD0FF" stroke-width="14" fill="none" opacity=".45" filter="url(#z${k})"/>
+        <path d="M0 160L60 118L110 150L170 104L230 146L280 120L320 140V200H0Z" fill="#DCE8F5"/><path d="M0 175L80 150L160 172L250 146L320 168V200H0Z" fill="#9FB6CC"/>${title("Noite Polar", k)}`); }
+    ];
+
+    // ---------- Montagem ----------
+    $$("[data-posters]").forEach((wrap) => {
+      const n = +wrap.dataset.posters;
+      wrap.innerHTML = THUMBS.slice(0, n).map((fn) => `<div class="poster">${fn()}</div>`).join("");
+    });
+    const feats = $$("[data-feat]");
+    feats.forEach((f) => {
+      f.insertAdjacentHTML("afterbegin", FEATURED.map((it) => `<div class="feat-art">${SCENES[it.scene]()}</div>`).join(""));
+    });
+    let cur = -1;
+    function showFeatured(i) {
+      cur = i % FEATURED.length;
+      const it = FEATURED[cur];
+      feats.forEach((f) => {
+        $$(".feat-art", f).forEach((a, idx) => a.classList.toggle("on", idx === cur));
+        $$(".feat-dots i", f).forEach((d, idx) => d.classList.toggle("on", idx === cur));
+        $('[data-f="genre"]', f).textContent = it.genre;
+        $('[data-f="title"]', f).textContent = it.title;
+        $('[data-f="meta"]', f).textContent = it.meta;
+      });
+    }
+    showFeatured(0);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let timer = setInterval(() => showFeatured(cur + 1), 6500);
+      document.addEventListener("visibilitychange", () => { clearInterval(timer); if (!document.hidden) timer = setInterval(() => showFeatured(cur + 1), 6500); });
+    }
+  })();
 
   /* =================================================================
      RENDERIZAÇÃO: PLANOS E FAQ
